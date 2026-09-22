@@ -31,3 +31,4 @@ build/
 
 ### VS Code ###
 .vscode/
+/res-box-starter/src/main/resources/application-config.yml
