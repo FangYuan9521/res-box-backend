@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: res-box-starter
+  config:
+    import: optional:application-config.yml
+  datasource:
+    url: ${mysql.url}
+    username: ${mysql.username}
+    password: ${mysql.password}
+  data:
+    redis:
+      database: ${redis.database}
+      host: ${redis.host}
+      port: ${redis.port}
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 100MB
+
+langchain4j:
+  open-ai:
+    chat-model:
+      base-url: ${chat-model.base-url}
+      api-key: ${chat-model.api-key}
+      model-name: ${chat-model.model-name}
+      log-requests: false
+      log-responses: false
+      timeout: 300000
+springdoc:
+  api-docs:
+    enabled: ${swagger.enabled}
+  swagger-ui:
+    csrf:
+      enabled: ${swagger.enabled}
