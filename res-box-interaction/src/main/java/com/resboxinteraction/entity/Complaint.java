@@ -1,0 +1,17 @@
+package com.resboxinteraction.entity;
+
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+@Data
+public class Complaint {
+    private String id;
+    private String userId;
+    private String targetId;
+    // 0:评论 1:资源
+    private Integer type;
+    private LocalDateTime createAt;
+    // 0待处理，1已处理，2驳回
+    private Integer status;
+}

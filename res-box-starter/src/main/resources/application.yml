@@ -16,6 +16,28 @@ spring:
     multipart:
       max-file-size: 50MB
       max-request-size: 100MB
+  rabbitmq:
+    host: 127.0.0.1
+    port: 5672
+    username: admin
+    password: 123456
+    listener:
+      simple:
+        prefetch: 10
+        concurrency: 2
+        max-concurrency: 5
+        default-requeue-rejected: false
+    virtual-host: /vhost-res-box
+    publisher-returns: true
+    publisher-confirm-type: correlated
+
+logging:
+  file:
+    name: logs/resbox.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      clean-history-on-start: false
 
 langchain4j:
   open-ai:
@@ -23,12 +45,7 @@ langchain4j:
       base-url: ${chat-model.base-url}
       api-key: ${chat-model.api-key}
       model-name: ${chat-model.model-name}
-      log-requests: false
-      log-responses: false
+      log-requests: true
+      log-responses: true
       timeout: 300000
-springdoc:
-  api-docs:
-    enabled: ${swagger.enabled}
-  swagger-ui:
-    csrf:
-      enabled: ${swagger.enabled}
+

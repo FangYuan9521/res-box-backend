@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.resboxresource.mapper.ResourceMapper">
+
+    <select id="list" resultType="com.resboxresource.entity.Resource">
+        SELECT *
+        FROM resource
+        <where>
+            status = 1
+            <if test="input != null and input != '' ">
+                match(title) against(#{input})
+            </if>
+            <if test="categoryId != null and categoryId != '' ">
+                category_id = #{categoryId}
+            </if>
+        </where>
+        <choose>
+            <when test="sortType == '0' ">
+                ORDER BY create_at DESC
+            </when>
+            <when test="sortType == '1' ">
+                ORDER BY create_at
+            </when>
+        </choose>
+    </select>
+
+    <select id="getHistory" resultType="com.resboxresource.entity.Resource">
+        SELECT resource.* from resource join history on history.user_id = #{userId} and history.res_id = resource.id
+        <where>
+            <if test="input != null and input != '' ">
+                match(resource.title) against(#{input})
+            </if>
+        </where>
+    </select>
+
+    <select id="getStar" resultType="com.resboxresource.entity.Resource">
+        SELECT resource.* from resource join collect on collect.user_id = #{userId} and collect.res_id = resource.id
+        <where>
+            <if test="input != null and input != '' ">
+                match(resource.title) against(#{input})
+            </if>
+        </where>
+    </select>
+    <select id="listByIds" resultType="resource.vo.ResourceVO">
+        SELECT * FROM resource WHERE id IN
+                               <foreach item="id" collection="resIds" separator="," open="(" close=")">
+                                   #{id}
+                               </foreach>
+        ORDER BY update_at
+    </select>
+
+</mapper>

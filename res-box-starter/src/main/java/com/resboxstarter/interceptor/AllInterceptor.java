@@ -1,0 +1,83 @@
+package com.resboxstarter.interceptor;
+
+import com.resboxcommon.face.NeedAdmin;
+import com.resboxcommon.face.NeedUser;
+import com.resboxcommon.utils.TokenUtil;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.HandlerInterceptor;
+
+import java.io.IOException;
+
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class AllInterceptor implements HandlerInterceptor {
+
+
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        // 1. 获取ip并记录
+        String ip = request.getHeader("X-Real-IP");
+        if(ip == null || ip.isEmpty()) {
+            ip = request.getRemoteAddr();
+        }
+
+        log.info("{} {} ip: {}", request.getMethod(), request.getRequestURI(), ip);
+
+        // 2. 不是Controller方法，直接放行（静态资源等）
+        if (!(handler instanceof HandlerMethod handlerMethod)) {
+            return true;
+        }
+
+        String token = request.getHeader("Authorization");
+
+        // 3. 刷新TTL
+        if(token != null) {
+            TokenUtil.resetTTL(token);
+        }
+
+        // 4. 拿到方法上的注解
+        boolean needAdmin = handlerMethod.hasMethodAnnotation(NeedAdmin.class);
+        boolean needUser = handlerMethod.hasMethodAnnotation(NeedUser.class);
+
+        // 5. 不需要鉴权，直接放行
+        if (!needAdmin && !needUser) {
+            return true;
+        }
+
+        // 6. 需要鉴权，但token为空
+        if (token == null || token.isBlank()) {
+            log.warn("没有token");
+            return write401(response, "没有token");
+        }
+
+        // 7. 管理员权限校验
+        if (needAdmin) {
+            if (!TokenUtil.isAdmin(token)) {
+                log.warn("不是管理员，token:{}", token);
+                return write401(response, "无权限");
+            }
+        } else {
+            // 8. 普通登录校验
+            if (!TokenUtil.isLogin(token)) {
+                log.warn("用户登录失效，token:{}", token);
+                return write401(response, "无权限");
+            }
+        }
+        return true;
+    }
+
+    // 抽取401返回，统一返回json
+    private boolean write401(HttpServletResponse response, String msg) throws IOException {
+        response.setContentType("application/json;charset=utf-8");
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.getWriter().write("{\"code\":401,\"msg\":\"" + msg + "\"}");
+        return false;
+    }
+}

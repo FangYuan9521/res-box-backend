@@ -1,4 +1,4 @@
-package com.resboxcommon;
+package com.resboxcommon.result;
 
 import lombok.Data;
 

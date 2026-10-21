@@ -1,0 +1,13 @@
+package com.resboxinteraction.entity;
+
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+@Data
+public class History {
+    private String id;
+    private String userId;
+    private String resId;
+    private LocalDateTime createAt;
+}

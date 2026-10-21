@@ -1,0 +1,91 @@
+package com.resboxcommon.config;
+
+import org.springframework.amqp.core.*;
+
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import static com.resboxcommon.CONST.RabbitMQConst.*;
+
+@Configuration
+public class RabbitMQConfig {
+    private final String X_DEAD_LETTER_EXCHANGE = "x-dead-letter-exchange";
+    private final String X_DEAD_LETTER_ROUTING_KEY = "x-dead-letter-routing-key";
+
+    // ====================== JSON反序列化 ======================
+    @Bean
+    public MessageConverter jsonMessageConverter() {
+        return new JacksonJsonMessageConverter();
+    }
+
+    // ====================== 业务队列 ======================
+    // 1. 消息业务队列，绑定DLX，死信路由key：resbox.dlx.msg.key
+    @Bean
+    public Queue resBoxQueue() {
+        return QueueBuilder.durable(MSG_QUEUE)
+                .withArgument(X_DEAD_LETTER_EXCHANGE, DLX_EXCHANGE)
+                .withArgument(X_DEAD_LETTER_ROUTING_KEY, MSG_DLX_ROUTING_KEY)
+                .build();
+    }
+
+    // 消息死信队列
+    @Bean
+    public Queue resBoxDlqQueue() {
+        return QueueBuilder.durable(MSG_DLQ_QUEUE).build();
+    }
+
+    // 2. 审核业务队列
+    @Bean
+    public Queue resBoxReviewQueue() {
+        return QueueBuilder.durable(REVIEW_QUEUE)
+                .withArgument(X_DEAD_LETTER_EXCHANGE, DLX_EXCHANGE)
+                .withArgument(X_DEAD_LETTER_ROUTING_KEY, REVIEW_DLX_ROUTING_KEY)
+                .build();
+    }
+
+    // 审核死信队列
+    @Bean
+    public Queue resBoxReviewDlqQueue() {
+        return QueueBuilder.durable(REVIEW_DLQ_QUEUE).build();
+    }
+
+    // ====================== 交换机 ======================
+    // 主业务交换机
+    @Bean
+    public DirectExchange resBoxExchange(){
+        return ExchangeBuilder.directExchange(DIRECT_EXCHANGE).durable(true).build();
+    }
+
+    // 死信交换机 DLX
+    @Bean
+    public DirectExchange resBoxDlxExchange() {
+        return ExchangeBuilder.directExchange(DLX_EXCHANGE).durable(true).build();
+    }
+
+    // ====================== 绑定关系 ======================
+    // 【绑定1】业务消息队列 绑定主交换机
+    @Bean
+    public Binding resBoxQueueBinding(Queue resBoxQueue, DirectExchange resBoxExchange) {
+        return BindingBuilder.bind(resBoxQueue).to(resBoxExchange).with(MSG_ROUTING_KEY);
+    }
+
+    // 【绑定2】审核队列 绑定主交换机
+    @Bean
+    public Binding resBoxReviewQueueBinding(Queue resBoxReviewQueue, DirectExchange resBoxExchange) {
+        return BindingBuilder.bind(resBoxReviewQueue).to(resBoxExchange).with(REVIEW_ROUTING_KEY);
+    }
+
+    // 【绑定3】消息死信队列 绑定DLX交换机
+    @Bean
+    public Binding dlqMsgBinding(Queue resBoxDlqQueue, DirectExchange resBoxDlxExchange) {
+        return BindingBuilder.bind(resBoxDlqQueue).to(resBoxDlxExchange).with(MSG_DLX_ROUTING_KEY);
+    }
+
+    // 【绑定4】审核死信队列 绑定DLX交换机
+    @Bean
+    public Binding dlqReviewBinding(Queue resBoxReviewDlqQueue, DirectExchange resBoxDlxExchange) {
+        return BindingBuilder.bind(resBoxReviewDlqQueue).to(resBoxDlxExchange).with(REVIEW_DLX_ROUTING_KEY);
+    }
+}
