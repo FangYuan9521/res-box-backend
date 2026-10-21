@@ -12,6 +12,7 @@ public class ResourceVO {
     private String id;
     private String title;
     private String categoryId;
+    private String categoryName;
     private String avatar;
     private LocalDateTime createAt;
     private LocalDateTime updateAt;

@@ -3,6 +3,7 @@ package com.resboxstarter.controller;
 import com.resboxcommon.face.NeedAdmin;
 import org.springframework.transaction.annotation.Transactional;
 import resource.dto.ResourceDTO;
+import resource.service.CategoryService;
 import result.Result;
 
 
@@ -19,6 +20,7 @@ import java.util.List;
 @RequestMapping("/api/resource")
 public class ResourceController {
     private final ResourceService resourceService;
+    private final CategoryService categoryService;
 
     @GetMapping("/list/id")
     public Result<?> listById(@RequestParam List<String> resIds){
@@ -60,6 +62,25 @@ public class ResourceController {
     @Transactional
     public Result<?> add(@ModelAttribute ResourceDTO resourceDTO){
         resourceService.addResource(resourceDTO);
+        return Result.success();
+    }
+
+    @GetMapping("/category/list")
+    public Result<?> listCategory(){
+        return Result.success(categoryService.listCategory());
+    }
+
+    @PostMapping("/category/add")
+    @NeedAdmin
+    public Result<?> addCategory(@RequestParam String title){
+        categoryService.addCategory(title);
+        return Result.success();
+    }
+
+    @DeleteMapping("/category/delete")
+    @NeedAdmin
+    public Result<?> deleteCategory(@RequestParam String categoryId){
+        categoryService.deleteCategory(categoryId);
         return Result.success();
     }
 

@@ -1,10 +1,8 @@
 package com.resboxaudit.consumer;
 
 
-import cn.hutool.core.lang.Snowflake;
-import cn.hutool.core.util.IdUtil;
+
 import com.resboxaudit.entity.AiReview;
-import com.resboxaudit.entity.BanWord;
 import com.resboxaudit.entity.SafeWord;
 import com.resboxaudit.mapper.AiReviewMapper;
 import com.resboxaudit.mapper.BanWordMapper;

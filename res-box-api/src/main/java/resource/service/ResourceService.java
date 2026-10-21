@@ -17,4 +17,5 @@ public interface ResourceService {
     List<ResourceVO> listByIds(List<String> resIds);
 
     void banResource(String targetId);
+
 }

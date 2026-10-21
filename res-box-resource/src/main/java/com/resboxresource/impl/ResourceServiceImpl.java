@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.resboxcommon.exception.BusinessException;
 import com.resboxcommon.utils.OssUtil;
 import com.resboxresource.entity.ResourceInfo;
+import com.resboxresource.mapper.CategoryMapper;
 import com.resboxresource.mapper.ResourceInfoMapper;
 import org.springframework.transaction.annotation.Transactional;
 import resource.dto.ResourceDTO;
@@ -30,6 +31,7 @@ import java.util.List;
 public class ResourceServiceImpl implements ResourceService {
     private final ResourceMapper resourceMapper;
     private final ResourceInfoMapper resourceInfoMapper;
+    private final CategoryMapper categoryMapper;
 
     private final OssUtil ossUtil;
 
@@ -109,6 +111,9 @@ public class ResourceServiceImpl implements ResourceService {
         }
         ResourceVO resourceVO = resourceToVO(resource);
         resourceVO.setAvatar(ossUtil.generatePresignedUrl(resource.getAvatar()));
+
+        String categoryName = categoryMapper.selectById(resource.getCategoryId()).getCategoryName();
+        resourceVO.setCategoryName(categoryName);
 
         List<ResourceInfo> resourceInfos = resourceInfoMapper.selectByResId(resId);
 
