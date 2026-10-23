@@ -19,6 +19,8 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import resource.service.ResourceService;
+import resource.vo.ResourceInfoVO;
+import resource.vo.ResourceVO;
 import user.service.UserService;
 
 import java.util.List;
@@ -47,7 +49,29 @@ public class ReviewConsumer {
         log.info("审核队列消费中。。。");
         Integer type = messageDTO.getType();
         String targetId = messageDTO.getTargetId();
-        String content = messageDTO.getContent();
+        StringBuilder builder = new StringBuilder();
+        switch (type){
+            case 1:{
+                builder = new StringBuilder(userService.getUserInfo(targetId).getNickname());
+                break;
+            } case 2:{
+                ResourceVO resourceVO = resourceService.getById(targetId);
+                builder.append(resourceVO.getTitle()).append("\n");
+
+                for (ResourceInfoVO resourceInfoVO : resourceVO.getInfoList()) {
+                    builder.append(resourceInfoVO.getContent()).append("\n");
+                }
+
+                break;
+            } case 3:{
+                builder.append(commentService.getCommentById(targetId).getContent());
+                break;
+            } default: {
+                log.error("未知类型");
+                return;
+            }
+        }
+        String content = builder.toString();
 
         String word = content.trim();
         String md5Hex = DigestUtils.md5Hex(content);
@@ -65,7 +89,7 @@ public class ReviewConsumer {
 
         List<String> wordList = aiReviewUtil.getBanWord(content);
         if(wordList == null || wordList.isEmpty()){
-            log.info("没有敏感词：{}",content);
+            log.info("没有敏感词：{}", content);
 
             aiReview.setAiRes(1);
             aiReviewMapper.insert(aiReview);

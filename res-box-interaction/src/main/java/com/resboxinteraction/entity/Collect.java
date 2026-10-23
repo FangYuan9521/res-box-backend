@@ -12,4 +12,5 @@ public class Collect {
     // 0:取消收藏 1:收藏
     private Integer status;
     private LocalDateTime createAt;
+    private LocalDateTime updateAt;
 }

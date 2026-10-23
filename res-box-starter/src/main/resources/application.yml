@@ -14,8 +14,8 @@ spring:
       port: ${redis.port}
   servlet:
     multipart:
-      max-file-size: 50MB
-      max-request-size: 100MB
+      max-file-size: 1MB
+      max-request-size: 20MB
   rabbitmq:
     host: 127.0.0.1
     port: 5672

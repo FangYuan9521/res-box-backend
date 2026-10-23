@@ -10,4 +10,5 @@ public class History {
     private String userId;
     private String resId;
     private LocalDateTime createAt;
+    private LocalDateTime updateAt;
 }

@@ -22,4 +22,6 @@ public interface UserService {
     List<UserVO> getUserInfoList(String userId);
 
     void banNickname(String userId);
+
+    UserVO getUserInfo(String userId);
 }

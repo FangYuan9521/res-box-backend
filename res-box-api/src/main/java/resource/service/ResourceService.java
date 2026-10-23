@@ -18,4 +18,9 @@ public interface ResourceService {
 
     void banResource(String targetId);
 
+    void addView(String resId);
+
+    void addStar(String resId);
+
+    void deductStar(String resId);
 }

@@ -6,9 +6,9 @@ import com.resboxinteraction.entity.Collect;
 import com.resboxinteraction.mapper.CollectMapper;
 import interaction.service.CollectService;
 import interaction.vo.CollectVO;
-import interaction.vo.HistoryVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import resource.service.ResourceService;
 import result.PageResult;
 
 import java.util.List;
@@ -17,6 +17,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CollectServiceImpl implements CollectService {
     private final CollectMapper collectMapper;
+
+    private final ResourceService resourceService;
 
     private CollectVO toCollectVO(Collect collect) {
         CollectVO collectVO = new CollectVO();
@@ -45,15 +47,31 @@ public class CollectServiceImpl implements CollectService {
         Collect collect = collectMapper.isCollect(userId, resId);
 
         if (collect == null) {
+            collect = new Collect();
             collect.setUserId(userId);
             collect.setResId(resId);
             collectMapper.insert(collect);
+
+            resourceService.addStar(resId);
         }else if(collect.getStatus() == 1){
             collect.setStatus(0);
             collectMapper.updateById(collect);
+
+            resourceService.deductStar(resId);
         }else{
             collect.setStatus(1);
             collectMapper.updateById(collect);
+
+            resourceService.addStar(resId);
         }
+    }
+
+    @Override
+    public Boolean isCollect(String userId, String resId) {
+        Collect collect = collectMapper.isCollect(userId, resId);
+        if (collect != null) {
+            return collect.getStatus() == 1;
+        }
+        return false;
     }
 }

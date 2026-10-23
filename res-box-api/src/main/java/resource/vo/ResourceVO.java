@@ -20,5 +20,4 @@ public class ResourceVO {
     private Integer star;
     private Integer pageView;
     private List<ResourceInfoVO> infoList;
-    private List<CommentVO> commentList;
 }

@@ -2,11 +2,8 @@ package com.resboxcommon.utils;
 
 import com.aliyun.sdk.service.oss2.OSSClient;
 import com.aliyun.sdk.service.oss2.PresignOptions;
-import com.aliyun.sdk.service.oss2.models.GetObjectRequest;
+import com.aliyun.sdk.service.oss2.models.*;
 
-import com.aliyun.sdk.service.oss2.models.PresignResult;
-import com.aliyun.sdk.service.oss2.models.PutObjectRequest;
-import com.aliyun.sdk.service.oss2.models.PutObjectResult;
 import com.aliyun.sdk.service.oss2.transport.BinaryData;
 import com.resboxcommon.exception.BusinessException;
 
@@ -77,6 +74,15 @@ public class OssUtil {
      * @return 临时url
      */
     public String generatePresignedUrl(String key) {
+        HeadObjectRequest headReq = HeadObjectRequest.newBuilder()
+                .bucket(ossProperties.getBucketName())
+                .key(key)
+                .build();
+        try {
+            ossClient.headObject(headReq);
+        } catch (Exception e) {
+            throw new BusinessException("文件不存在：" + key);
+        }
         // 1. 创建GetObjectRequest对象
         GetObjectRequest getReq = GetObjectRequest.newBuilder()
                 .bucket(ossProperties.getBucketName())
