@@ -75,7 +75,10 @@ public class AllInterceptor implements HandlerInterceptor {
 
     // 抽取401返回，统一返回json
     private boolean write401(HttpServletResponse response, String msg) throws IOException {
+        // 1. 设置返回数据类型和字符集
+
         response.setContentType("application/json;charset=utf-8");
+        // 2. 设置返回状态码为401
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.getWriter().write("{\"code\":401,\"msg\":\"" + msg + "\"}");
         return false;
