@@ -42,7 +42,7 @@ public class TokenUtil {
         }
         // 3. 获取角色id
         String roleId = redisTemplate.opsForValue().get(TOKEN_ROLE_KEY + userId);
-        // 4. 检验是否为管理员
+        // 4. 检验角色是否为管理员
         return "1".equals(roleId);
     }
 
