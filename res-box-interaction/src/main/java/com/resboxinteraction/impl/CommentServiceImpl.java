@@ -52,18 +52,19 @@ public class CommentServiceImpl implements CommentService {
         if(TrieUtil.containsBanWord(content)){
             throw new BusinessException("内容非法");
         }
-        // 3. 发送审核队列
-        ReviewMessageDTO reviewMessageDTO = new ReviewMessageDTO();
-        reviewMessageDTO.setTargetId(resId);
-        reviewMessageDTO.setContent(content);
-        reviewMessageDTO.setType(3);
-        rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,REVIEW_ROUTING_KEY,reviewMessageDTO);
-        // 4. 保存评论
+        // 3. 保存评论
         Comment comment = new Comment();
         comment.setUserId(userId);
         comment.setResId(resId);
         comment.setContent(content);
         commentMapper.insert(comment);
+
+        // 4. 发送审核队列
+        ReviewMessageDTO reviewMessageDTO = new ReviewMessageDTO();
+        reviewMessageDTO.setTargetId(resId);
+        reviewMessageDTO.setContent(content);
+        reviewMessageDTO.setType(3);
+        rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,REVIEW_ROUTING_KEY,reviewMessageDTO);
     }
 
     @Override
