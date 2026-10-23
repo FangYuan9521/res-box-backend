@@ -33,15 +33,16 @@ public class TokenUtil {
     }
 
     public static Boolean isAdmin(String token){
+        // 1. 拼接redis key
         String key = TOKEN_KEY+token;
-
+        // 2. 获取用户id
         String userId = redisTemplate.opsForValue().get(key);
         if(userId == null){
             throw new BusinessException("无权限");
         }
-
+        // 3. 获取角色id
         String roleId = redisTemplate.opsForValue().get(TOKEN_ROLE_KEY + userId);
-
+        // 4. 检验是否为管理员
         return "1".equals(roleId);
     }
 
