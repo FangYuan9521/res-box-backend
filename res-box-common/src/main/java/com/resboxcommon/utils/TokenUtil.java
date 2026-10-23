@@ -42,7 +42,7 @@ public class TokenUtil {
         }
         // 3. 获取角色id
         String roleId = redisTemplate.opsForValue().get(TOKEN_ROLE_KEY + userId);
-        // 4. 检验是否为管理员
+        // 4. 检验用户是否为管理员
         return "1".equals(roleId);
     }
 
@@ -52,7 +52,6 @@ public class TokenUtil {
         if (userId == null) {
             return;
         }
-
         Long expire = redisTemplate.getExpire(key);
         if (expire <= TOKEN_EXP/2){
             Expiration expiration = Expiration.seconds(TOKEN_EXP);
