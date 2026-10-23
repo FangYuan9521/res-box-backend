@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.resboxresource.entity.Resource;
 
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Update;
 
 
 import java.util.List;
@@ -20,4 +21,13 @@ public interface ResourceMapper extends BaseMapper<Resource> {
     IPage<Resource> getStar(Page<Resource> page, String userId, String input);
 
     List<Resource> listByIds(List<String> resIds);
+
+    @Update("update resource set page_view = page_view + 1 where id = #{resId}")
+    void addView(String resId);
+
+    @Update("update resource set star = resource.star + 1 where id = #{resId}")
+    void addStar(String resId);
+
+    @Update("update resource set star = resource.star - 1 where id = #{resId}")
+    void deductStar(String resId);
 }

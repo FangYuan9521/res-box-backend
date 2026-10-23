@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 public class CommentVO {
     private String id;
     private String userId;
+    private String userNickname;
     private String resId;
     private String content;
     private LocalDateTime createAt;

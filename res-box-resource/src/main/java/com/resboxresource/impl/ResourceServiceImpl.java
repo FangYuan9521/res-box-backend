@@ -5,9 +5,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import com.resboxcommon.exception.BusinessException;
 import com.resboxcommon.utils.OssUtil;
+import com.resboxresource.entity.Category;
 import com.resboxresource.entity.ResourceInfo;
 import com.resboxresource.mapper.CategoryMapper;
 import com.resboxresource.mapper.ResourceInfoMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
 import resource.dto.ResourceDTO;
 import resource.dto.ResourceInfoDTO;
@@ -28,6 +30,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ResourceServiceImpl implements ResourceService {
     private final ResourceMapper resourceMapper;
     private final ResourceInfoMapper resourceInfoMapper;
@@ -46,7 +49,12 @@ public class ResourceServiceImpl implements ResourceService {
         vo.setStatus(entity.getStatus());
         vo.setStar(entity.getStar());
         vo.setPageView(entity.getPageView());
-
+        try {
+            vo.setAvatar(ossUtil.generatePresignedUrl(entity.getAvatar()));
+        } catch (Exception ex) {
+            log.error("获取图片失败:{}", ex.getMessage());
+            vo.setAvatar(null);
+        }
         return vo;
     }
 
@@ -86,6 +94,16 @@ public class ResourceServiceImpl implements ResourceService {
         vo.setContent(entity.getContent());
         vo.setType(entity.getType());
         vo.setLevel(entity.getLevel());
+
+        if (entity.getType() == 1) {
+            try{
+                vo.setContent(ossUtil.generatePresignedUrl(entity.getContent()));
+            } catch (Exception ex) {
+                log.error("获取文件失败:{}", ex.getMessage());
+                vo.setContent(null);
+            }
+        }
+
         return vo;
     }
 
@@ -93,12 +111,7 @@ public class ResourceServiceImpl implements ResourceService {
     public PageResult<ResourceVO> list(Integer pageSize, Integer pageNum, String input, String categoryId, Integer sortType) {
         Page<Resource> page = new Page<>(pageNum, pageSize);
         IPage<Resource> resourceVOList = resourceMapper.list(page, input, categoryId, sortType);
-        List<ResourceVO> list = resourceVOList.getRecords().stream().map(e->{
-            ResourceVO resourceVO = resourceToVO(e);
-            String url = ossUtil.generatePresignedUrl(resourceVO.getAvatar());
-            resourceVO.setAvatar(url);
-            return resourceVO;
-        }).toList();
+        List<ResourceVO> list = resourceVOList.getRecords().stream().map(this::resourceToVO).toList();
         return new PageResult<>(list, resourceVOList.getTotal(), resourceVOList.getCurrent(), resourceVOList.getSize(), resourceVOList.getPages());
     }
 
@@ -110,20 +123,16 @@ public class ResourceServiceImpl implements ResourceService {
             throw new BusinessException("资源不存在");
         }
         ResourceVO resourceVO = resourceToVO(resource);
-        resourceVO.setAvatar(ossUtil.generatePresignedUrl(resource.getAvatar()));
 
-        String categoryName = categoryMapper.selectById(resource.getCategoryId()).getCategoryName();
-        resourceVO.setCategoryName(categoryName);
+        Category category = categoryMapper.selectById(resource.getCategoryId());
+        if(category != null){
+            resourceVO.setCategoryName(category.getCategoryName());
+        }
+
 
         List<ResourceInfo> resourceInfos = resourceInfoMapper.selectByResId(resId);
 
-        List<ResourceInfoVO> list = resourceInfos.stream().map(e -> {
-            ResourceInfoVO resourceInfoVO = resourceInfoToVO(e);
-            if (e.getType() == 1) {
-                resourceInfoVO.setContent(ossUtil.generatePresignedUrl(e.getContent()));
-            }
-            return resourceInfoVO;
-        }).toList();
+        List<ResourceInfoVO> list = resourceInfos.stream().map(this::resourceInfoToVO).toList();
 
         resourceVO.setInfoList(list);
         return resourceVO;
@@ -146,11 +155,14 @@ public class ResourceServiceImpl implements ResourceService {
 
 
         Resource entity = dtoToResource(resourceDTO);
-        try {
-            String avatar = ossUtil.uploadFile(resourceDTO.getAvatar());
-            entity.setAvatar(avatar);
-        } catch (IOException e) {
-            throw new BusinessException("上传图片失败");
+
+        if(resourceDTO.getAvatar() != null && !resourceDTO.getAvatar().isEmpty() && resourceDTO.getAvatar().getSize() > 0){
+            try {
+                String avatar = ossUtil.uploadFile(resourceDTO.getAvatar());
+                entity.setAvatar(avatar);
+            } catch (IOException e) {
+                throw new BusinessException("上传图片失败");
+            }
         }
 
         resourceMapper.insert(entity);
@@ -159,7 +171,7 @@ public class ResourceServiceImpl implements ResourceService {
 
         List<ResourceInfo> list = infoList.stream().map(e ->{
             ResourceInfo resourceInfo = dtoToResourceInfo(e);
-            if(e.getType() == 1){
+            if(e.getType() == 1 && e.getFile() != null && !e.getFile().isEmpty()){
                 try {
                     String file = ossUtil.uploadFile(e.getFile());
                     resourceInfo.setContent(file);
@@ -176,17 +188,12 @@ public class ResourceServiceImpl implements ResourceService {
 
     @Override
     public List<ResourceVO> listByIds(List<String> resIds) {
-        if(resIds == null || resIds.size() == 0){
+        if(resIds == null || resIds.isEmpty()){
             throw new BusinessException("参数错误");
         }
-        List<Resource> resourceVOS = resourceMapper.listByIds(resIds);
-        List<ResourceVO> list = resourceVOS.stream().map(e -> {
-            ResourceVO resourceVO = resourceToVO(e);
-            e.setAvatar(ossUtil.generatePresignedUrl(e.getAvatar()));
-            return resourceVO;
-        }).toList();
+        List<Resource> resourceVOs = resourceMapper.listByIds(resIds);
 
-        return list;
+        return resourceVOs.stream().map(this::resourceToVO).toList();
     }
 
     @Override
@@ -194,5 +201,20 @@ public class ResourceServiceImpl implements ResourceService {
         Resource resource = resourceMapper.selectById(targetId);
         resource.setStatus(0);
         resourceMapper.updateById(resource);
+    }
+
+    @Override
+    public void addView(String resId) {
+        resourceMapper.addView(resId);
+    }
+
+    @Override
+    public void addStar(String resId) {
+        resourceMapper.addStar(resId);
+    }
+
+    @Override
+    public void deductStar(String resId) {
+        resourceMapper.deductStar(resId);
     }
 }

@@ -7,4 +7,6 @@ public interface CollectService {
     PageResult<CollectVO> pageCollect(String userId, Integer pageSize, Integer pageNum);
 
     void addCollect(String userId, String resId);
+
+    Boolean isCollect(String userId, String resId);
 }

@@ -1,23 +1,74 @@
 package com.resboxinteraction.impl;
 
+import com.resboxcommon.exception.BusinessException;
+import com.resboxcommon.utils.TrieUtil;
 import com.resboxinteraction.entity.Comment;
 import com.resboxinteraction.mapper.CommentMapper;
+import dto.ReviewMessageDTO;
 import interaction.service.CommentService;
+import interaction.vo.CommentVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
+import user.service.UserService;
+import user.vo.UserVO;
+
+import java.util.List;
+
+import static com.resboxcommon.CONST.RabbitMQConst.DIRECT_EXCHANGE;
+import static com.resboxcommon.CONST.RabbitMQConst.REVIEW_ROUTING_KEY;
 
 @Service
 @RequiredArgsConstructor
 public class CommentServiceImpl implements CommentService {
     private final CommentMapper commentMapper;
 
+    private final UserService userService;
+
+    private final RabbitTemplate rabbitTemplate;
+
+    private CommentVO commentToCommentVO(Comment comment) {
+        CommentVO commentVO = new CommentVO();
+        commentVO.setId(comment.getId());
+        commentVO.setUserId(comment.getUserId());
+        commentVO.setResId(comment.getResId());
+        commentVO.setContent(comment.getContent());
+        commentVO.setCreateAt(comment.getCreateAt());
+        commentVO.setStatus(comment.getStatus());
+
+        UserVO userVO = userService.getUserInfo(comment.getUserId());
+        commentVO.setUserNickname(userVO.getNickname());
+
+        return commentVO;
+    }
+
     @Override
     public void addComment(String userId, String resId, String content) {
+        // 1. 检验评论
+        if(content == null || content.isEmpty()){
+            throw new BusinessException("内容不能为空");
+        }
+        // 2. 检验评论内容
+        if(TrieUtil.containsBanWord(content)){
+            throw new BusinessException("内容非法");
+        }
+        // 3. 发送审核队列
+        ReviewMessageDTO reviewMessageDTO = new ReviewMessageDTO();
+        reviewMessageDTO.setTargetId(resId);
+        reviewMessageDTO.setContent(content);
+        reviewMessageDTO.setType(3);
+        rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,REVIEW_ROUTING_KEY,reviewMessageDTO);
+        // 4. 保存评论
         Comment comment = new Comment();
         comment.setUserId(userId);
         comment.setResId(resId);
         comment.setContent(content);
         commentMapper.insert(comment);
+    }
+
+    @Override
+    public CommentVO getCommentById(String commentId) {
+        return commentToCommentVO(commentMapper.selectById(commentId));
     }
 
     @Override
@@ -38,5 +89,11 @@ public class CommentServiceImpl implements CommentService {
         Comment comment = commentMapper.selectById(targetId);
         comment.setStatus(0);
         commentMapper.updateById(comment);
+    }
+
+    @Override
+    public List<CommentVO> pageComment(String resId) {
+        List<Comment> comments = commentMapper.selectByResId(resId);
+        return comments.stream().map(this::commentToCommentVO).toList();
     }
 }

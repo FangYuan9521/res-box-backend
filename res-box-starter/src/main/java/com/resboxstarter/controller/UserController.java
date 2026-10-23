@@ -21,7 +21,7 @@ public class UserController {
      * @return String
      */
     @PostMapping("/login")
-    public result.Result<?> login(@RequestParam String username, @RequestParam String password){
+    public Result<?> login(@RequestParam String username, @RequestParam String password){
         String token = userService.login(username,password);
         return Result.success(token);
     }
@@ -33,7 +33,7 @@ public class UserController {
      * @return Void
      */
     @PostMapping("/register")
-    public result.Result<?> register(@RequestParam String username, @RequestParam String password){
+    public Result<?> register(@RequestParam String username, @RequestParam String password){
         userService.register(username,password);
         return Result.success();
     }
@@ -74,13 +74,23 @@ public class UserController {
      */
     @PostMapping("/logout")
     @NeedUser
-    public result.Result<?> logout(@RequestHeader("Authorization") String token){
+    public Result<?> logout(@RequestHeader("Authorization") String token){
         String userId = TokenUtil.getUserId(token);
         userService.logout(userId);
         return Result.success();
     }
 
+    @GetMapping("/info")
+    @NeedUser
+    public Result<?> getUserInfo(@RequestHeader("Authorization") String token){
+        String userId = TokenUtil.getUserId(token);
+        return Result.success(userService.getUserInfo(userId));
+    }
 
-
+    @GetMapping("/isLogin")
+    @NeedUser
+    public Result<?> isLogin(){
+        return Result.success();
+    }
 
 }

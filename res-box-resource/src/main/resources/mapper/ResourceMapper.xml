@@ -7,19 +7,34 @@
         FROM resource
         <where>
             status = 1
-            <if test="input != null and input != '' ">
-                match(title) against(#{input})
+            <if test="input != null and input != '' and input.length()>1">
+                and match(title) against(#{input})
+            </if>
+            <if test="input != null and input != '' and input.length() == 1">
+                and title like CONCAT('%', #{input}, '%')
             </if>
             <if test="categoryId != null and categoryId != '' ">
-                category_id = #{categoryId}
+                and category_id = #{categoryId}
             </if>
         </where>
         <choose>
-            <when test="sortType == '0' ">
-                ORDER BY create_at DESC
+            <when test="sortType == 0 ">
+                ORDER BY update_at DESC
             </when>
-            <when test="sortType == '1' ">
-                ORDER BY create_at
+            <when test="sortType == 1 ">
+                ORDER BY update_at
+            </when>
+            <when test="sortType == 2">
+                ORDER BY page_view DESC
+            </when>
+            <when test="sortType == 3">
+                ORDER BY page_view
+            </when>
+            <when test="sortType == 4">
+                ORDER BY star DESC
+            </when>
+            <when test="sortType == 5">
+                ORDER BY star
             </when>
         </choose>
     </select>
@@ -41,12 +56,16 @@
             </if>
         </where>
     </select>
-    <select id="listByIds" resultType="resource.vo.ResourceVO">
+    <select id="listByIds" resultType="com.resboxresource.entity.Resource">
         SELECT * FROM resource WHERE id IN
                                <foreach item="id" collection="resIds" separator="," open="(" close=")">
                                    #{id}
                                </foreach>
-        ORDER BY update_at
+        ORDER BY FIELD(id,
+        <foreach item="id" collection="resIds" separator=",">
+            #{id}
+        </foreach>
+        )
     </select>
 
 </mapper>

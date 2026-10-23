@@ -5,6 +5,7 @@ import com.resboxcommon.utils.TrieUtil;
 import com.resboxuser.entity.User;
 import com.resboxcommon.utils.BcryptUtil;
 import com.resboxcommon.utils.TokenUtil;
+import com.resboxuser.mapper.RoleMapper;
 import com.resboxuser.mapper.UserMapper;
 
 
@@ -30,8 +31,21 @@ import static com.resboxcommon.CONST.RedisConst.*;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
+    private final RoleMapper roleMapper;
+
     private final StringRedisTemplate redisTemplate;
     private final RabbitTemplate rabbitTemplate;
+
+    private UserVO entityToUserVO(User user) {
+        UserVO userVO = new UserVO();
+        userVO.setId(user.getId());
+        userVO.setUsername(user.getUsername());
+        userVO.setNickname(user.getNickname());
+        userVO.setRoleId(user.getRoleId());
+        userVO.setCreateAt(user.getCreateAt());
+        userVO.setStatus(user.getStatus());
+        return userVO;
+    }
 
     @Override
     public String login(String username, String password) {
@@ -179,13 +193,7 @@ public class UserServiceImpl implements UserService {
         }
         List<UserVO> result = new ArrayList<>();
         for (User user1 : userMapper.selectList(null)) {
-            UserVO userVO = new UserVO();
-            userVO.setId(user1.getId());
-            userVO.setUsername(user1.getUsername());
-            userVO.setNickname(user1.getNickname());
-            userVO.setRoleId(user1.getRoleId());
-            userVO.setCreateAt(user1.getCreateAt());
-            userVO.setStatus(user1.getStatus());
+            UserVO userVO = entityToUserVO(user1);
             result.add(userVO);
         }
 
@@ -197,6 +205,19 @@ public class UserServiceImpl implements UserService {
         User user = userMapper.selectById(userId);
         user.setNickname(user.getUsername());
         userMapper.updateById(user);
+    }
+
+    @Override
+    public UserVO getUserInfo(String userId) {
+        User user = userMapper.selectById(userId);
+        if(user == null) {
+            throw new BusinessException("用户不存在");
+        }
+        UserVO userVO = entityToUserVO(user);
+
+        userVO.setRoleName(roleMapper.getRoleNameById(user.getRoleId()));
+
+        return userVO;
     }
 
 

@@ -70,6 +70,12 @@ public class InteractionController {
         return Result.success(collectService.pageCollect(userId, pageSize, pageNum));
     }
 
+    @GetMapping("/isCollect")
+    public Result<?> isCollect(@RequestHeader("Authorization") String token, @RequestParam String resId){
+        String userId = TokenUtil.getUserId(token);
+        return Result.success(collectService.isCollect(userId, resId));
+    }
+
     /**
      * 添加用户收藏记录
      * @param token
@@ -82,6 +88,11 @@ public class InteractionController {
         String userId = TokenUtil.getUserId(token);
         collectService.addCollect(userId, resId);
         return Result.success();
+    }
+
+    @GetMapping("/comment/list")
+    public Result<?> commentList(@RequestParam String resId){
+        return Result.success(commentService.pageComment(resId));
     }
 
     /**
@@ -134,7 +145,7 @@ public class InteractionController {
      */
     @NeedUser
     @GetMapping("/message/list")
-    public result.Result<?> getMessageList(@RequestHeader("Authorization") String token){
+    public Result<?> getMessageList(@RequestHeader("Authorization") String token){
         String userId = TokenUtil.getUserId(token);
         return Result.success(messageService.getMessageList(userId));
     }
@@ -147,14 +158,14 @@ public class InteractionController {
 
     @GetMapping("/message/unread/list")
     @NeedUser
-    public result.Result<?> getUnreadMessageList(@RequestHeader("Authorization") String token){
+    public Result<?> getUnreadMessageList(@RequestHeader("Authorization") String token){
         String userId = TokenUtil.getUserId(token);
         return Result.success(messageService.getUnreadMessageList(userId));
     }
 
     @PutMapping("/message/read")
     @NeedUser
-    public result.Result<?> readMessage(@RequestHeader("Authorization") String token, @RequestParam String messageId){
+    public Result<?> readMessage(@RequestHeader("Authorization") String token, @RequestParam String messageId){
         String userId = TokenUtil.getUserId(token);
         messageService.readMessage(userId, messageId);
         return Result.success();
@@ -170,7 +181,7 @@ public class InteractionController {
 
     @PostMapping("/complaint/add")
     @NeedUser
-    public result.Result<?> addComplaint(@RequestHeader("Authorization") String token, @RequestParam String targetId, @RequestParam Integer type){
+    public Result<?> addComplaint(@RequestHeader("Authorization") String token, @RequestParam String targetId, @RequestParam Integer type){
         String userId = TokenUtil.getUserId(token);
         complaintService.addComplaint(userId, targetId, type);
         return Result.success();
