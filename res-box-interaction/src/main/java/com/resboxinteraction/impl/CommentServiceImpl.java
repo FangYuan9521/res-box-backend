@@ -61,7 +61,7 @@ public class CommentServiceImpl implements CommentService {
 
         // 4. 发送审核队列
         ReviewMessageDTO reviewMessageDTO = new ReviewMessageDTO();
-        reviewMessageDTO.setTargetId(resId);
+        reviewMessageDTO.setTargetId(comment.getId());
         reviewMessageDTO.setContent(content);
         reviewMessageDTO.setType(3);
         rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,REVIEW_ROUTING_KEY,reviewMessageDTO);
