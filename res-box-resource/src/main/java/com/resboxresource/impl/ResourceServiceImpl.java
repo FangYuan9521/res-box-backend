@@ -75,6 +75,7 @@ public class ResourceServiceImpl implements ResourceService {
 
     private Resource dtoToResource(ResourceDTO dto) {
         Resource entity = new Resource();
+        entity.setId(dto.getId());
         entity.setTitle(dto.getTitle());
         entity.setCategoryId(dto.getCategoryId());
 
@@ -216,5 +217,65 @@ public class ResourceServiceImpl implements ResourceService {
     @Override
     public void deductStar(String resId) {
         resourceMapper.deductStar(resId);
+    }
+
+    @Override
+    public void changeStatus(String resId) {
+        resourceMapper.changeStatus(resId);
+    }
+
+    @Override
+    @Transactional
+    public void updateResource(ResourceDTO resourceDTO) {
+        if(resourceDTO == null) {
+            throw new BusinessException("参数错误");
+        }
+
+        List<ResourceInfoDTO> infoList = resourceDTO.getInfoList();
+
+        if(infoList == null || infoList.isEmpty()){
+            throw new BusinessException("参数错误");
+        }
+
+        Resource entity = dtoToResource(resourceDTO);
+
+        if(resourceDTO.getAvatar() != null && !resourceDTO.getAvatar().isEmpty() && resourceDTO.getAvatar().getSize() > 0){
+            try {
+                String avatar = ossUtil.uploadFile(resourceDTO.getAvatar());
+                entity.setAvatar(avatar);
+            } catch (IOException e) {
+                throw new BusinessException("上传图片失败");
+            }
+        }
+
+        String resId = entity.getId();
+
+        resourceInfoMapper.deleteByResId(resId);
+
+        List<ResourceInfo> list = infoList.stream().map(e ->{
+            ResourceInfo resourceInfo = dtoToResourceInfo(e);
+            if(e.getType() == 1 && e.getFile() != null && !e.getFile().isEmpty()){
+                try {
+                    String file = ossUtil.uploadFile(e.getFile());
+                    resourceInfo.setContent(file);
+                } catch (IOException ex) {
+                    throw new BusinessException("上传文件失败");
+                }
+            }
+            resourceInfo.setResId(resId);
+            return resourceInfo;
+        }).toList();
+
+        resourceInfoMapper.insert(list);
+
+        resourceMapper.updateById(entity);
+    }
+
+    @Override
+    public PageResult<ResourceVO> listAdmin(Integer pageSize, Integer pageNum, String input, String categoryId, Integer sortType) {
+        Page<Resource> page = new Page<>(pageNum, pageSize);
+        IPage<Resource> resourceVOList = resourceMapper.listAdmin(page, input, categoryId, sortType);
+        List<ResourceVO> list = resourceVOList.getRecords().stream().map(this::resourceToVO).toList();
+        return new PageResult<>(list, resourceVOList.getTotal(), resourceVOList.getCurrent(), resourceVOList.getSize(), resourceVOList.getPages());
     }
 }

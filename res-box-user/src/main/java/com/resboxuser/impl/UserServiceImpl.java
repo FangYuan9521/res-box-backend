@@ -1,5 +1,7 @@
 package com.resboxuser.impl;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.resboxcommon.exception.BusinessException;
 import com.resboxcommon.utils.TrieUtil;
 import com.resboxuser.entity.User;
@@ -16,12 +18,16 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.types.Expiration;
 import org.springframework.stereotype.Service;
+import result.PageResult;
 import user.service.UserService;
+import user.vo.RoleVO;
 import user.vo.UserVO;
 
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
+import java.util.function.Function;
 
 import static com.resboxcommon.CONST.RabbitMQConst.*;
 import static com.resboxcommon.CONST.RedisConst.*;
@@ -181,8 +187,28 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException("无权限");
         }
         log.info("管理员{}登录", username);
+        // 3. 判断用户是否已登录
+        String oldToken = redisTemplate.opsForValue().get(TOKEN_USERID_KEY + user.getId());
+        if (oldToken != null) {
+            redisTemplate.delete(TOKEN_KEY + oldToken);
+            redisTemplate.delete(TOKEN_USERID_KEY + user.getId());
+            redisTemplate.delete(TOKEN_ROLE_KEY + user.getId());
+        }
 
-        return TokenUtil.createToken();
+        // 4. 生成新token
+        String newToken = TokenUtil.createToken();
+        String tokenKey = TOKEN_KEY + newToken;
+        String userIdBindKey = TOKEN_USERID_KEY + user.getId();
+        Expiration expiration = Expiration.seconds(TOKEN_EXP);
+
+        // 5. 存入redis
+        redisTemplate.opsForValue().set(tokenKey, user.getId(), expiration);
+        redisTemplate.opsForValue().set(userIdBindKey, newToken, expiration);
+        redisTemplate.opsForValue().set(TOKEN_ROLE_KEY + user.getId(), user.getRoleId(), expiration);
+
+        // 6. 返回新token
+        return newToken;
+
     }
 
     @Override
@@ -218,6 +244,55 @@ public class UserServiceImpl implements UserService {
         userVO.setRoleName(roleMapper.getRoleNameById(user.getRoleId()));
 
         return userVO;
+    }
+
+    @Override
+    public PageResult<UserVO> getUserList(int pageNum, int pageSize) {
+        Page<User> page = new Page<>(pageNum, pageSize);
+        IPage<User> userIPage = userMapper.selectPage(page, null);
+
+        List<UserVO> list = userIPage.getRecords().stream().map(this::entityToUserVO).toList();
+        return new PageResult<>(list, userIPage.getTotal(), userIPage.getCurrent(), userIPage.getSize(), userIPage.getPages());
+    }
+
+    @Override
+    public void banUser(String userId) {
+        User user = userMapper.selectById(userId);
+        if(user == null) {
+            throw new BusinessException("用户不存在");
+        }
+
+        if(user.getStatus() == 1){
+            user.setStatus(0);
+        }else{
+            user.setStatus(1);
+        }
+        userMapper.updateById(user);
+    }
+
+    @Override
+    public void resetNickname(String userId) {
+        User user = userMapper.selectById(userId);
+        if(user == null) {
+            throw new BusinessException("用户不存在");
+        }
+        user.setNickname(user.getUsername());
+        userMapper.updateById(user);
+    }
+
+    @Override
+    public List<RoleVO> getRoleList() {
+        return roleMapper.selectList(null).stream().map(e -> {
+            RoleVO roleVO = new RoleVO();
+            roleVO.setId(e.getId());
+            roleVO.setRoleName(e.getRoleName());
+            return roleVO;
+        }).toList();
+    }
+
+    @Override
+    public void updateRole(String userId, String roleId) {
+        userMapper.updateRole(userId, roleId);
     }
 
 

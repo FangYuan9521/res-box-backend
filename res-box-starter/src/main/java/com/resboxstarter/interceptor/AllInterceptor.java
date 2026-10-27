@@ -7,33 +7,40 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.io.IOException;
 
+import static com.resboxcommon.CONST.RedisConst.TODAY_IPS_KEY;
+import static com.resboxcommon.CONST.RedisConst.TODAY_VISIT_KEY;
+
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class AllInterceptor implements HandlerInterceptor {
-
+    private final StringRedisTemplate redisTemplate;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
-        // 1. 获取ip并记录
+        // 1. 获取ip
         String ip = request.getHeader("X-Real-IP");
         if(ip == null || ip.isEmpty()) {
             ip = request.getRemoteAddr();
         }
 
         log.info("{} {} ip: {}", request.getMethod(), request.getRequestURI(), ip);
+        redisTemplate.opsForSet().add(TODAY_IPS_KEY,ip);
 
         // 2. 不是Controller方法，直接放行（静态资源等）
         if (!(handler instanceof HandlerMethod handlerMethod)) {
             return true;
         }
+
+        redisTemplate.opsForValue().increment(TODAY_VISIT_KEY);
 
         String token = request.getHeader("Authorization");
 

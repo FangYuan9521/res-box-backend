@@ -30,4 +30,9 @@ public interface ResourceMapper extends BaseMapper<Resource> {
 
     @Update("update resource set star = resource.star - 1 where id = #{resId}")
     void deductStar(String resId);
+
+    @Update("update resource set status = if(status = 1, 0, 1) where id = #{resId}")
+    void changeStatus(String resId);
+
+    IPage<Resource> listAdmin(Page<Resource> page, String input, String categoryId, Integer sortType);
 }

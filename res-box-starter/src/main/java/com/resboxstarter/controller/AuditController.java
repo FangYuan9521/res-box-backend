@@ -1,6 +1,8 @@
 package com.resboxstarter.controller;
 
+import audit.service.AiReviewService;
 import audit.service.BanWordService;
+import com.resboxcommon.face.NeedAdmin;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -13,17 +15,29 @@ import java.util.List;
 @RequestMapping("/api/audit")
 public class AuditController {
     private final BanWordService banWordService;
+    private final AiReviewService aiReviewService;
 
     @PostMapping("/banWord/add/string")
-    public Result<?> addBanWordString(@RequestHeader("Authorization") String token, @RequestParam List<String> banWords) {
+    @NeedAdmin
+    public Result<?> addBanWordString(@RequestParam List<String> banWords) {
         banWordService.addBanWordString(banWords);
         return Result.success();
     }
 
     @PostMapping("/banWord/add/file")
-    public Result<?> addBanWordFile(@RequestHeader("Authorization") String token, List<MultipartFile> files) {
+    @NeedAdmin
+    public Result<?> addBanWordFile(List<MultipartFile> files) {
         banWordService.addBanWordFile(files);
         return Result.success();
+    }
+
+    @GetMapping("/aiReview/list")
+    @NeedAdmin
+    public Result<?> getAiReviewList(
+            @RequestParam(required = false, defaultValue = "1") int pageNum,
+            @RequestParam(required = false, defaultValue = "10") int pageSize
+    ) {
+        return Result.success(aiReviewService.getAiReviewList(pageNum, pageSize));
     }
 
 }

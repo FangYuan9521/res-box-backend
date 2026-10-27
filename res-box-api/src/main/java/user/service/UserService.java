@@ -1,6 +1,8 @@
 package user.service;
 
 
+import result.PageResult;
+import user.vo.RoleVO;
 import user.vo.UserVO;
 
 import java.util.List;
@@ -24,4 +26,14 @@ public interface UserService {
     void banNickname(String userId);
 
     UserVO getUserInfo(String userId);
+
+    PageResult<UserVO> getUserList(int pageNum, int pageSize);
+
+    void banUser(String userId);
+
+    void resetNickname(String userId);
+
+    List<RoleVO> getRoleList();
+
+    void updateRole(String userId, String roleId);
 }

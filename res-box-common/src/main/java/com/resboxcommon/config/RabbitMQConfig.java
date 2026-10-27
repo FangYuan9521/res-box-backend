@@ -51,6 +51,21 @@ public class RabbitMQConfig {
         return QueueBuilder.durable(REVIEW_DLQ_QUEUE).build();
     }
 
+    // 3. 投诉业务队列
+    @Bean
+    public Queue resBoxComplaintQueue() {
+        return QueueBuilder.durable(COMPLAINT_QUEUE)
+                .withArgument(X_DEAD_LETTER_EXCHANGE, DLX_EXCHANGE)
+                .withArgument(X_DEAD_LETTER_ROUTING_KEY, COMPLAINT_DLX_ROUTING_KEY)
+                .build();
+    }
+
+    // 投诉死信队列
+    @Bean
+    public Queue resBoxComplaintDlqQueue() {
+        return QueueBuilder.durable(COMPLAINT_DLQ_QUEUE).build();
+    }
+
     // ====================== 交换机 ======================
     // 主业务交换机
     @Bean
@@ -87,5 +102,17 @@ public class RabbitMQConfig {
     @Bean
     public Binding dlqReviewBinding(Queue resBoxReviewDlqQueue, DirectExchange resBoxDlxExchange) {
         return BindingBuilder.bind(resBoxReviewDlqQueue).to(resBoxDlxExchange).with(REVIEW_DLX_ROUTING_KEY);
+    }
+
+    // 【绑定5】投诉队列 绑定主交换机
+    @Bean
+    public Binding resBoxComplaintQueueBinding(Queue resBoxComplaintQueue, DirectExchange resBoxExchange) {
+        return BindingBuilder.bind(resBoxComplaintQueue).to(resBoxExchange).with(COMPLAINT_ROUTING_KEY);
+    }
+
+    // 【绑定6】投诉死信队列 绑定DLX交换机
+    @Bean
+    public Binding dlqComplaintBinding(Queue resBoxComplaintDlqQueue, DirectExchange resBoxDlxExchange) {
+        return BindingBuilder.bind(resBoxComplaintDlqQueue).to(resBoxDlxExchange).with(COMPLAINT_DLX_ROUTING_KEY);
     }
 }

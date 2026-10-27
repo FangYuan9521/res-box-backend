@@ -104,23 +104,27 @@ public class ReviewConsumer {
         banWordMapper.insertBatchIGNORE(wordList);
 
         MessageDTO message = new MessageDTO();
-        message.setId(targetId);
+        message.setTargetId(targetId);
+        message.setUserId(messageDTO.getUserId());
         switch (type){
             case 1:{
                 userService.banNickname(targetId);
-                message.setContent("用户昵称包含敏感词，已重置");
+                message.setContent("经过AI审核：您举报的用户昵称包含敏感词，已重置");
+                message.setType(1);
 
                 rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,MSG_ROUTING_KEY,message);
                 break;
             } case 2:{
                 resourceService.banResource(targetId);
-                message.setContent("您举报的资源内容包含敏感词，已下架");
+                message.setContent("经过AI审核：您举报的资源内容包含敏感词，已下架");
+                message.setType(2);
 
                 rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,MSG_ROUTING_KEY,message);
                 break;
             } case 3:{
                 commentService.banComment(targetId);
-                message.setContent("您举报的评论内容包含敏感词，已下架");
+                message.setType(3);
+                message.setContent("经过AI审核：您举报的评论内容包含敏感词，已下架");
 
                 rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,MSG_ROUTING_KEY,message);
                 break;
@@ -137,5 +141,49 @@ public class ReviewConsumer {
     @RabbitListener(queues = REVIEW_DLQ_QUEUE)
     public void consumeReviewFromDLQ() {
         log.error("审核队列出现错误");
+    }
+
+    @RabbitListener(queues = COMPLAINT_QUEUE)
+    public void consumeComplaint(ReviewMessageDTO messageDTO) {
+        log.info("投诉队列消费中。。。");
+        Integer type = messageDTO.getType();
+        String targetId = messageDTO.getTargetId();
+
+        MessageDTO message = new MessageDTO();
+        message.setTargetId(targetId);
+        message.setUserId(messageDTO.getUserId());
+
+        switch (type){
+            case 1:{
+                userService.banNickname(targetId);
+                message.setContent("经过人工审核：您举报的用户昵称包含敏感词，已重置");
+                message.setType(1);
+
+                rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,MSG_ROUTING_KEY,message);
+                break;
+            } case 2:{
+                resourceService.banResource(targetId);
+                message.setContent("经过人工审核：您举报的资源内容包含敏感词，已下架");
+                message.setType(2);
+
+                rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,MSG_ROUTING_KEY,message);
+                break;
+            } case 3:{
+                commentService.banComment(targetId);
+                message.setContent("经过人工审核：您举报的评论内容包含敏感词，已下架");
+                message.setType(3);
+
+                rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,MSG_ROUTING_KEY,message);
+                break;
+            } default: {
+                log.error("未知类型");
+                break;
+            }
+        }
+    }
+
+    @RabbitListener(queues = COMPLAINT_DLQ_QUEUE)
+    public void consumeComplaintFromDLQ() {
+        log.error("投诉队列出现错误");
     }
 }

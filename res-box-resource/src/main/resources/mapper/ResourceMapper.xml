@@ -68,4 +68,40 @@
         )
     </select>
 
+    <select id="listAdmin" resultType="com.resboxresource.entity.Resource">
+        SELECT *
+        FROM resource
+        <where>
+            <if test="input != null and input != '' and input.length()>1">
+                and match(title) against(#{input})
+            </if>
+            <if test="input != null and input != '' and input.length() == 1">
+                and title like CONCAT('%', #{input}, '%')
+            </if>
+            <if test="categoryId != null and categoryId != '' ">
+                and category_id = #{categoryId}
+            </if>
+        </where>
+        <choose>
+            <when test="sortType == 0 ">
+                ORDER BY update_at DESC
+            </when>
+            <when test="sortType == 1 ">
+                ORDER BY update_at
+            </when>
+            <when test="sortType == 2">
+                ORDER BY page_view DESC
+            </when>
+            <when test="sortType == 3">
+                ORDER BY page_view
+            </when>
+            <when test="sortType == 4">
+                ORDER BY star DESC
+            </when>
+            <when test="sortType == 5">
+                ORDER BY star
+            </when>
+        </choose>
+    </select>
+
 </mapper>

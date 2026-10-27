@@ -42,13 +42,13 @@ class ResBoxStarterApplicationTests {
     private RabbitTemplate rabbitTemplate;
 
 
-    @Test
-    void test(){
-        MessageDTO message = new MessageDTO();
-        message.setId("114514");
-        message.setContent("用户昵称包含敏感词，已重置");
-        rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,MSG_ROUTING_KEY,message);
-    }
+//    @Test
+//    void test(){
+//        MessageDTO message = new MessageDTO();
+//        message.setId("114514");
+//        message.setContent("用户昵称包含敏感词，已重置");
+//        rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,MSG_ROUTING_KEY,message);
+//    }
 
 //    @Test
 //    void ossTest() {

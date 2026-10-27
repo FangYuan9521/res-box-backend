@@ -23,4 +23,10 @@ public interface ResourceService {
     void addStar(String resId);
 
     void deductStar(String resId);
+
+    void changeStatus(String resId);
+
+    void updateResource(ResourceDTO resourceDTO);
+
+    PageResult<ResourceVO> listAdmin(Integer pageSize, Integer pageNum, String input, String categoryId, Integer sortType);
 }

@@ -1,5 +1,7 @@
 package com.resboxinteraction.impl;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.resboxcommon.exception.BusinessException;
 import com.resboxcommon.utils.TrieUtil;
 import com.resboxinteraction.entity.Comment;
@@ -10,6 +12,7 @@ import interaction.vo.CommentVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
+import result.PageResult;
 import user.service.UserService;
 import user.vo.UserVO;
 
@@ -96,5 +99,19 @@ public class CommentServiceImpl implements CommentService {
     public List<CommentVO> pageComment(String resId) {
         List<Comment> comments = commentMapper.selectByResId(resId);
         return comments.stream().map(this::commentToCommentVO).toList();
+    }
+
+    @Override
+    public PageResult<CommentVO> getCommentList(Integer pageSize, Integer pageNum) {
+        Page<Comment> page = new Page<>(pageNum, pageSize);
+        IPage<Comment> commentIPage = commentMapper.selectPage(page,null);
+
+        List<CommentVO> list = commentIPage.getRecords().stream().map(this::commentToCommentVO).toList();
+        return new PageResult<>(list, commentIPage.getTotal(), commentIPage.getCurrent(), commentIPage.getSize(), commentIPage.getPages());
+    }
+
+    @Override
+    public void changeComment(String commentId) {
+        commentMapper.changeComment(commentId);
     }
 }

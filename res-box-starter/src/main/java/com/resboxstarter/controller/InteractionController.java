@@ -186,4 +186,36 @@ public class InteractionController {
         complaintService.addComplaint(userId, targetId, type);
         return Result.success();
     }
+
+    @GetMapping("/complaint/list")
+    @NeedAdmin
+    public Result<?> getComplaintList(
+            @RequestParam(required = false,defaultValue = "10") Integer pageSize,
+            @RequestParam(required = false,defaultValue = "1") Integer pageNum
+    ){
+        return Result.success(complaintService.getComplaintList(pageSize, pageNum));
+    }
+
+    @PostMapping("/complaint/change")
+    @NeedAdmin
+    public Result<?> changeComplaint(@RequestParam String complaintId, @RequestParam Integer status){
+        complaintService.changeComplaint(complaintId, status);
+        return Result.success();
+    }
+
+    @GetMapping("/comment/list/admin")
+    @NeedAdmin
+    public Result<?> getCommentList(
+            @RequestParam(required = false,defaultValue = "10") Integer pageSize,
+            @RequestParam(required = false,defaultValue = "1") Integer pageNum
+    ){
+        return Result.success(commentService.getCommentList(pageSize, pageNum));
+    }
+
+    @PostMapping("/comment/change")
+    @NeedAdmin
+    public Result<?> changeComment(@RequestParam String commentId){
+        commentService.changeComment(commentId);
+        return Result.success();
+    }
 }

@@ -84,5 +84,38 @@ public class ResourceController {
         return Result.success();
     }
 
+    @PostMapping("/category/update")
+    @NeedAdmin
+    public Result<?> updateCategory(@RequestParam String categoryId, @RequestParam String title){
+        categoryService.updateCategory(categoryId, title);
+        return Result.success();
+    }
+
+    @PostMapping("/change/status")
+    @NeedAdmin
+    public Result<?> changeStatus(@RequestParam String resId){
+        resourceService.changeStatus(resId);
+        return Result.success();
+    }
+
+    @PostMapping("/update")
+    @NeedAdmin
+    public Result<?> update(@ModelAttribute ResourceDTO resourceDTO){
+        resourceService.updateResource(resourceDTO);
+        return Result.success();
+    }
+
+    @GetMapping("/list/admin")
+    @NeedAdmin
+    public Result<?> listAdmin(
+            @RequestParam(required = false, defaultValue = "10") Integer pageSize,
+            @RequestParam(required = false, defaultValue = "1") Integer pageNum,
+            @RequestParam(required = false) String input,
+            @RequestParam(required = false) String categoryId,
+            @RequestParam(required = false, defaultValue = "0") Integer sortType
+    ){
+        return Result.success(resourceService.listAdmin(pageSize, pageNum, input, categoryId, sortType));
+    }
+
 
 }

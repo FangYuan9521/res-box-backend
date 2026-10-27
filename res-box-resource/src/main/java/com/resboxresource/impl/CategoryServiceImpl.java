@@ -22,7 +22,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public void deleteCategory(String categoryId) {
-        categoryMapper.deleteById(categoryId);
+        categoryMapper.changeStatus(categoryId);
     }
 
     @Override
@@ -31,8 +31,15 @@ public class CategoryServiceImpl implements CategoryService {
             CategoryDTO categoryDTO = new CategoryDTO();
             categoryDTO.setId(e.getId());
             categoryDTO.setCategoryName(e.getCategoryName());
+            categoryDTO.setCreateAt(e.getCreateAt());
+            categoryDTO.setStatus(e.getStatus());
             return categoryDTO;
         }).toList();
+    }
+
+    @Override
+    public void updateCategory(String categoryId, String title) {
+        categoryMapper.updateCategory(categoryId, title);
     }
 
 

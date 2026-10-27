@@ -11,6 +11,7 @@ import java.util.List;
 
 @Data
 public class ResourceDTO {
+    private String id;
     private String title;
     private String categoryId;
     private MultipartFile avatar;
