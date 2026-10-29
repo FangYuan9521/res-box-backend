@@ -26,7 +26,10 @@ import result.PageResult;
 
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -84,6 +87,7 @@ public class ResourceServiceImpl implements ResourceService {
 
     private ResourceInfo dtoToResourceInfo(ResourceInfoDTO vo) {
         ResourceInfo entity = new ResourceInfo();
+        entity.setId(vo.getId());
         entity.setContent(vo.getContent());
         entity.setType(vo.getType());
         entity.setLevel(vo.getLevel());
@@ -92,6 +96,8 @@ public class ResourceServiceImpl implements ResourceService {
 
     private ResourceInfoVO resourceInfoToVO(ResourceInfo entity) {
         ResourceInfoVO vo = new ResourceInfoVO();
+        vo.setId(entity.getId());
+        vo.setResId(entity.getResId());
         vo.setContent(entity.getContent());
         vo.setType(entity.getType());
         vo.setLevel(entity.getLevel());
@@ -250,23 +256,53 @@ public class ResourceServiceImpl implements ResourceService {
 
         String resId = entity.getId();
 
-        resourceInfoMapper.deleteByResId(resId);
+        Set<String> infoIds = resourceInfoMapper.selectIdByResId(resId);
+        List<ResourceInfo> insertList = new ArrayList<>();
+        List<ResourceInfo> updateList = new ArrayList<>();
+        Set<String> deleteList = new HashSet<>(infoIds);
 
-        List<ResourceInfo> list = infoList.stream().map(e ->{
-            ResourceInfo resourceInfo = dtoToResourceInfo(e);
-            if(e.getType() == 1 && e.getFile() != null && !e.getFile().isEmpty()){
-                try {
-                    String file = ossUtil.uploadFile(e.getFile());
-                    resourceInfo.setContent(file);
-                } catch (IOException ex) {
-                    throw new BusinessException("上传文件失败");
+        for(ResourceInfoDTO info : infoList){
+            if(info.getId() != null && infoIds.contains(info.getId())){
+                deleteList.remove(info.getId());
+
+                if(info.getType() != 1){
+                    ResourceInfo resourceInfo = dtoToResourceInfo(info);
+                    resourceInfo.setResId(resId);
+
+                    updateList.add(resourceInfo);
+                }else if(info.getFile() != null && !info.getFile().isEmpty() && info.getFile().getSize() > 0){
+                    ResourceInfo resourceInfo = dtoToResourceInfo(info);
+                    resourceInfo.setResId(resId);
+
+                    try {
+                        resourceInfo.setContent(ossUtil.uploadFile(info.getFile()));
+                    } catch (IOException e) {
+                        throw new BusinessException("上传文件失败");
+                    }
+
+                    updateList.add(resourceInfo);
                 }
-            }
-            resourceInfo.setResId(resId);
-            return resourceInfo;
-        }).toList();
+            }else{
+                ResourceInfo resourceInfo = dtoToResourceInfo(info);
+                resourceInfo.setResId(resId);
 
-        resourceInfoMapper.insert(list);
+                if(info.getFile() != null && !info.getFile().isEmpty() && info.getFile().getSize() > 0){
+                    try {
+                        resourceInfo.setContent(ossUtil.uploadFile(info.getFile()));
+                    } catch (IOException e) {
+                        throw new BusinessException("上传文件失败");
+                    }
+                }
+
+                insertList.add(resourceInfo);
+            }
+        }
+
+        resourceInfoMapper.insert(insertList);
+
+        resourceInfoMapper.updateById(updateList);
+
+        resourceInfoMapper.deleteByIds(deleteList);
 
         resourceMapper.updateById(entity);
     }

@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
+import java.util.Set;
 
 @Mapper
 public interface ResourceInfoMapper extends BaseMapper<ResourceInfo> {
@@ -16,4 +17,7 @@ public interface ResourceInfoMapper extends BaseMapper<ResourceInfo> {
 
     @Delete("DELETE FROM resource_info WHERE res_id = #{resId}")
     void deleteByResId(String resId);
+
+    @Select("SELECT id FROM resource_info WHERE res_id = #{resId}")
+    Set<String> selectIdByResId(String resId);
 }
