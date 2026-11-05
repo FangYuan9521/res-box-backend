@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import result.Result;
 
-import static com.resboxcommon.CONST.RedisConst.TODAY_IPS_KEY;
-import static com.resboxcommon.CONST.RedisConst.TODAY_VISIT_KEY;
+import static com.resboxcommon.constant.RedisConstant.TODAY_IPS_KEY;
+import static com.resboxcommon.constant.RedisConstant.TODAY_VISIT_KEY;
 
 @RestController
 @RequiredArgsConstructor

@@ -1,15 +1,20 @@
 package com.resboxcommon.config;
 
+
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.core.*;
 
+import org.springframework.amqp.rabbit.connection.ConnectionFactory;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import static com.resboxcommon.CONST.RabbitMQConst.*;
+import static com.resboxcommon.constant.RabbitMQConstant.*;
 
 @Configuration
+@Slf4j
 public class RabbitMQConfig {
     private final String X_DEAD_LETTER_EXCHANGE = "x-dead-letter-exchange";
     private final String X_DEAD_LETTER_ROUTING_KEY = "x-dead-letter-routing-key";
@@ -18,6 +23,40 @@ public class RabbitMQConfig {
     @Bean
     public MessageConverter jsonMessageConverter() {
         return new JacksonJsonMessageConverter();
+    }
+
+    @Bean
+    public RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory) {
+        RabbitTemplate rabbitTemplate = new RabbitTemplate(connectionFactory);
+
+        // 设置消息转换器
+        rabbitTemplate.setMessageConverter(jsonMessageConverter());
+
+        // ========== Confirm 回调：消息是否到达交换机 ==========
+        rabbitTemplate.setConfirmCallback((correlationData, ack, cause) -> {
+            if (correlationData == null) {
+                return;
+            }
+            String msgId = correlationData.getId();
+            if (ack) {
+                log.info("[confirm] 消息投递Broker成功 msgId:{}", msgId);
+                // 可在这里：更新消息表状态=投递成功
+            } else {
+                log.error("[confirm] 消息投递Broker失败 msgId:{},原因:{}", msgId, cause);
+                // 可在这里：更新消息表状态=投递失败，等待定时补发
+            }
+        });
+
+        // ========== Return 回调：到交换机，但路由不到队列 ==========
+        rabbitTemplate.setReturnsCallback(returned -> {
+            log.error("[return] 路由失败 exchange:{}, routingKey:{}, msg:{}",
+                    returned.getExchange(),
+                    returned.getRoutingKey(),
+                    returned.getMessage());
+            // 路由失败，记录、告警
+        });
+
+        return rabbitTemplate;
     }
 
     // ====================== 业务队列 ======================

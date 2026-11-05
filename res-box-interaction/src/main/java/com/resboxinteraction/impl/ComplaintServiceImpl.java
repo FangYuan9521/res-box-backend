@@ -8,16 +8,17 @@ import com.resboxinteraction.mapper.ComplaintMapper;
 import dto.ReviewMessageDTO;
 import interaction.vo.ComplaintVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 
 import org.springframework.stereotype.Service;
 import interaction.service.ComplaintService;
 import result.PageResult;
-import user.service.UserService;
 
 import java.util.List;
+import java.util.UUID;
 
-import static com.resboxcommon.CONST.RabbitMQConst.*;
+import static com.resboxcommon.constant.RabbitMQConstant.*;
 
 
 @Service
@@ -38,7 +39,7 @@ public class ComplaintServiceImpl implements ComplaintService {
         ReviewMessageDTO reviewMessageDTO = new ReviewMessageDTO();
         reviewMessageDTO.setTargetId(targetId);
         reviewMessageDTO.setType(type);
-        rabbitTemplate.convertAndSend(DIRECT_EXCHANGE, REVIEW_ROUTING_KEY, reviewMessageDTO);
+        rabbitTemplate.convertAndSend(DIRECT_EXCHANGE, REVIEW_ROUTING_KEY, reviewMessageDTO,new CorrelationData(UUID.randomUUID().toString()));
     }
 
     @Override
@@ -67,7 +68,7 @@ public class ComplaintServiceImpl implements ComplaintService {
         complaint.setStatus(status);
 
         if(status == 1){
-            rabbitTemplate.convertAndSend(DIRECT_EXCHANGE, COMPLAINT_ROUTING_KEY, complaint);
+            rabbitTemplate.convertAndSend(DIRECT_EXCHANGE, COMPLAINT_ROUTING_KEY, complaint, new CorrelationData(UUID.randomUUID().toString()));
         }
         complaintMapper.updateById(complaint);
 

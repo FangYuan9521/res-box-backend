@@ -10,6 +10,7 @@ import dto.ReviewMessageDTO;
 import interaction.service.CommentService;
 import interaction.vo.CommentVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 import result.PageResult;
@@ -17,9 +18,10 @@ import user.service.UserService;
 import user.vo.UserVO;
 
 import java.util.List;
+import java.util.UUID;
 
-import static com.resboxcommon.CONST.RabbitMQConst.DIRECT_EXCHANGE;
-import static com.resboxcommon.CONST.RabbitMQConst.REVIEW_ROUTING_KEY;
+import static com.resboxcommon.constant.RabbitMQConstant.DIRECT_EXCHANGE;
+import static com.resboxcommon.constant.RabbitMQConstant.REVIEW_ROUTING_KEY;
 
 @Service
 @RequiredArgsConstructor
@@ -67,7 +69,7 @@ public class CommentServiceImpl implements CommentService {
         reviewMessageDTO.setTargetId(comment.getId());
         reviewMessageDTO.setContent(content);
         reviewMessageDTO.setType(3);
-        rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,REVIEW_ROUTING_KEY,reviewMessageDTO);
+        rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,REVIEW_ROUTING_KEY,reviewMessageDTO,new CorrelationData(UUID.randomUUID().toString()));
     }
 
     @Override

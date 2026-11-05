@@ -8,8 +8,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-import static com.resboxcommon.CONST.RabbitMQConst.MSG_DLQ_QUEUE;
-import static com.resboxcommon.CONST.RabbitMQConst.MSG_QUEUE;
+import static com.resboxcommon.constant.RabbitMQConstant.MSG_DLQ_QUEUE;
+import static com.resboxcommon.constant.RabbitMQConstant.MSG_QUEUE;
 
 
 @Component

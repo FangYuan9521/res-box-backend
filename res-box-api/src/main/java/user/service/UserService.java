@@ -17,13 +17,9 @@ public interface UserService {
 
     void updatePassword(String userId, String oldPassword, String newPassword);
 
-    void logout(String userId);
+    void logout(String token);
 
     String loginAdmin(String username, String password);
-
-    List<UserVO> getUserInfoList(String userId);
-
-    void banNickname(String userId);
 
     UserVO getUserInfo(String userId);
 

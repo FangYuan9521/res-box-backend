@@ -2,31 +2,15 @@ package com.resboxstarter;
 
 import com.aliyun.sdk.service.oss2.OSSClient;
 
-import com.aliyun.sdk.service.oss2.models.*;
-
 import com.resboxaudit.mapper.BanWordMapper;
 import com.resboxcommon.utils.OssUtil;
 
-import dto.MessageDTO;
-import lombok.RequiredArgsConstructor;
+import com.resboxuser.entity.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.mock.web.MockMultipartFile;
-
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
-
-import static com.resboxcommon.CONST.RabbitMQConst.DIRECT_EXCHANGE;
-import static com.resboxcommon.CONST.RabbitMQConst.MSG_ROUTING_KEY;
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 class ResBoxStarterApplicationTests {
@@ -40,6 +24,18 @@ class ResBoxStarterApplicationTests {
     private OssUtil ossUtil;
     @Autowired
     private RabbitTemplate rabbitTemplate;
+    @Autowired
+    private ObjectMapper objectMapper;
+
+//    @Test
+//    void test() {
+//        User user = new User();
+//        user.setId("114514");
+//        user.setUsername("test");
+//        user.setPassword("123456");
+//        String s = objectMapper.writeValueAsString(user);
+//        System.out.println(s);
+//    }
 
 
 //    @Test

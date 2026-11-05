@@ -1,6 +1,6 @@
-package com.resboxcommon.CONST;
+package com.resboxcommon.constant;
 
-public class RabbitMQConst {
+public class RabbitMQConstant {
     public static final String DIRECT_EXCHANGE = "resbox.exchange";
     public static final String DLX_EXCHANGE = "resbox.dlx.exchange";
 

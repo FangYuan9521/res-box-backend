@@ -2,6 +2,7 @@ package com.resboxstarter.interceptor;
 
 import com.resboxcommon.face.NeedAdmin;
 import com.resboxcommon.face.NeedUser;
+import com.resboxcommon.utils.RedisUtil;
 import com.resboxcommon.utils.TokenUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -14,8 +15,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.io.IOException;
 
-import static com.resboxcommon.CONST.RedisConst.TODAY_IPS_KEY;
-import static com.resboxcommon.CONST.RedisConst.TODAY_VISIT_KEY;
+import static com.resboxcommon.constant.RedisConstant.*;
 
 
 @Slf4j
@@ -30,6 +30,10 @@ public class AllInterceptor implements HandlerInterceptor {
         String ip = request.getHeader("X-Real-IP");
         if(ip == null || ip.isEmpty()) {
             ip = request.getRemoteAddr();
+        }
+
+        if(!RedisUtil.slideWindowLimitBan(IP_WINDOW_KEY, IP_BAN_KEY, IP_VIOLATE_KEY)){
+            return write401(response, "请求过于频繁");
         }
 
         log.info("{} {} ip: {}", request.getMethod(), request.getRequestURI(), ip);
@@ -49,6 +53,13 @@ public class AllInterceptor implements HandlerInterceptor {
             TokenUtil.resetTTL(token);
         }
 
+        String userId = TokenUtil.getUserId(token);
+        if(userId != null && !userId.isEmpty()){
+            if(!RedisUtil.slideWindowLimitBan(USER_WINDOW_KEY, USER_BAN_KEY, USER_VIOLATE_KEY)){
+                return write401(response, "请求过于频繁");
+            }
+        }
+
         // 4. 拿到方法上的注解
         boolean needAdmin = handlerMethod.hasMethodAnnotation(NeedAdmin.class);
         boolean needUser = handlerMethod.hasMethodAnnotation(NeedUser.class);
@@ -61,7 +72,7 @@ public class AllInterceptor implements HandlerInterceptor {
         // 6. 需要鉴权，但token为空
         if (token == null || token.isBlank()) {
             log.warn("没有token");
-            return write401(response, "没有token");
+            return write401(response, "无权限");
         }
 
         // 7. 管理员权限校验

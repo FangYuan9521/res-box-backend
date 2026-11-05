@@ -76,8 +76,7 @@ public class UserController {
     @PostMapping("/logout")
     @NeedUser
     public Result<?> logout(@RequestHeader("Authorization") String token){
-        String userId = TokenUtil.getUserId(token);
-        userService.logout(userId);
+        userService.logout(token);
         return Result.success();
     }
 

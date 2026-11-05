@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import com.resboxcommon.exception.BusinessException;
 import com.resboxcommon.utils.OssUtil;
+import com.resboxcommon.utils.RedisUtil;
 import com.resboxresource.entity.Category;
 import com.resboxresource.entity.ResourceInfo;
 import com.resboxresource.mapper.CategoryMapper;
@@ -30,6 +31,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+
+import static com.resboxcommon.constant.RedisConstant.RESOURCE_INFO_KEY;
 
 @Service
 @RequiredArgsConstructor
@@ -124,25 +127,36 @@ public class ResourceServiceImpl implements ResourceService {
 
     @Override
     public ResourceVO getById(String resId) {
-        Resource resource = resourceMapper.selectById(resId);
-
-        if(resource == null){
-            throw new BusinessException("资源不存在");
+        // 1. 参数校验
+        if(resId == null || resId.isEmpty()){
+            return null;
         }
-        ResourceVO resourceVO = resourceToVO(resource);
+        // 2. 从缓存中获取资源信息
+        ResourceVO resource = RedisUtil.getCacheString(RESOURCE_INFO_KEY,resId,ResourceVO.class,resourceMapper::selectByIdVO);
 
-        Category category = categoryMapper.selectById(resource.getCategoryId());
-        if(category != null){
-            resourceVO.setCategoryName(category.getCategoryName());
+        // 3. 获取封面临时url
+        try {
+            resource.setAvatar(ossUtil.generatePresignedUrl(resource.getAvatar()));
+        } catch (RuntimeException e) {
+            log.warn("获取图片失败:{}", e.getMessage());
         }
 
+        // 4. 获取资源信息
+        List<ResourceInfoVO> infoList = resource.getInfoList();
 
-        List<ResourceInfo> resourceInfos = resourceInfoMapper.selectByResId(resId);
+        // 5. 获取资源图片临时url
+        for(ResourceInfoVO info : infoList){
+            if(info.getType() == 1){
+                try{
+                    info.setContent(ossUtil.generatePresignedUrl(info.getContent()));
+                } catch (RuntimeException e) {
+                    log.warn("获取文件失败:{}", e.getMessage());
+                }
+            }
+        }
+        resource.setInfoList(infoList);
 
-        List<ResourceInfoVO> list = resourceInfos.stream().map(this::resourceInfoToVO).toList();
-
-        resourceVO.setInfoList(list);
-        return resourceVO;
+        return resource;
     }
 
 

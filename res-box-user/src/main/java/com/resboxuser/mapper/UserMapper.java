@@ -14,4 +14,10 @@ public interface UserMapper extends BaseMapper<User> {
 
     @Update("update user set role_id=#{roleId} where id=#{userId}")
     void updateRole(String userId, String roleId);
+
+    @Update("update user set status = if(status=1,0,1) where id=#{userId}")
+    void changeStatus(String userId);
+
+    @Update("update user set nickname=username where id=#{userId}")
+    void resetNickname(String userId);
 }
