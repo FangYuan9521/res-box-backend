@@ -67,10 +67,11 @@ public class ComplaintServiceImpl implements ComplaintService {
 
         complaint.setStatus(status);
 
+        complaintMapper.updateById(complaint);
+
         if(status == 1){
             rabbitTemplate.convertAndSend(DIRECT_EXCHANGE, COMPLAINT_ROUTING_KEY, complaint, new CorrelationData(UUID.randomUUID().toString()));
         }
-        complaintMapper.updateById(complaint);
 
     }
 }

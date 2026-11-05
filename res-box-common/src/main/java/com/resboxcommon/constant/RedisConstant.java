@@ -6,7 +6,7 @@ public class RedisConstant {
     public static final Long TOKEN_EXP = 24*60*60L;
 
     public static final String USER_INFO_KEY = "cache:user:";
-    public static final String RESOURCE_INFO_KEY = ":cache:resource:";
+    public static final String RESOURCE_INFO_KEY = "cache:resource:";
     public static final Long CACHE_DATA_TTL_SECONDS = 4*60*60L;
     public static final Long CACHE_NULL_TTL_SECONDS = 60L;
     public static final String CACHE_NULL_PLACEHOLDER = "__null__";

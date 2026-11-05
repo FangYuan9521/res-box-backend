@@ -46,6 +46,9 @@ public class AiReviewUtil {
         }
 
         String raw = chatModel.chat(systemMessage, userMessage).aiMessage().text();
+        if(raw == null){
+            return new ArrayList<>();
+        }
         String res = raw.trim();
 
         if (res.isBlank()) {

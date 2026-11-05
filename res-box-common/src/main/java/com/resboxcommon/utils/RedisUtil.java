@@ -14,6 +14,7 @@ import java.util.function.Function;
 
 import static com.resboxcommon.constant.RedisConstant.*;
 import static com.resboxcommon.constant.RedisScript.SLIDE_WINDOW_BAN_SCRIPT;
+import static com.resboxcommon.constant.RedisScript.SLIDE_WINDOW_SCRIPT;
 
 @RequiredArgsConstructor
 @Component
@@ -36,26 +37,27 @@ public class RedisUtil {
 
     // 滑动窗口限流(带封禁功能)
     public static boolean slideWindowLimitBan(String windowKey, String banKey, String violateKey) {
+
         Long res = redisTemplate.execute(SLIDE_WINDOW_BAN_SCRIPT,
                 List.of(windowKey,banKey,violateKey),
-                60000L,
-                400L,
-                System.currentTimeMillis(),
-                60000L,
-                86400000L,
-                10L,
-                604800000L
+                String.valueOf(60000L),
+                String.valueOf(400L),
+                String.valueOf(System.currentTimeMillis()),
+                String.valueOf(60000L),
+                String.valueOf(86400000L),
+                String.valueOf(10L),
+                String.valueOf(604800000L)
         );
         return res != null && res == 1;
     }
 
     // 滑动窗口限流(不带封禁功能)
     public static boolean slideWindowLimit(String windowKey) {
-        Long res = redisTemplate.execute(SLIDE_WINDOW_BAN_SCRIPT,
+        Long res = redisTemplate.execute(SLIDE_WINDOW_SCRIPT,
                 List.of(windowKey),
-                60000L,
-                60L,
-                System.currentTimeMillis()
+                String.valueOf(60000L),
+                String.valueOf(60L),
+                String.valueOf(System.currentTimeMillis())
         );
         return res != null && res == 1;
     }

@@ -140,20 +140,20 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException("昵称包含违规内容");
         }
 
-         // 5. 发送MQ消息，进行AI审核
+        // 5. 更新昵称
+        user.setNickname(nickname);
+        userMapper.updateById(user);
+
+        // 6. 删除缓存
+        redisTemplate.delete(USER_INFO_KEY + userId);
+
+        // 7. 发送MQ消息，进行AI审核
         ReviewMessageDTO reviewMessageDTO = new ReviewMessageDTO();
         reviewMessageDTO.setTargetId(userId);
         reviewMessageDTO.setContent(nickname);
         reviewMessageDTO.setType(1);
 
         rabbitTemplate.convertAndSend(DIRECT_EXCHANGE, REVIEW_ROUTING_KEY, reviewMessageDTO,new CorrelationData(UUID.randomUUID().toString()));
-
-        // 6. 更新昵称
-        user.setNickname(nickname);
-        userMapper.updateById(user);
-
-        // 7. 删除缓存
-        redisTemplate.delete(USER_INFO_KEY + userId);
     }
 
     // 更新密码

@@ -32,7 +32,7 @@ public class AllInterceptor implements HandlerInterceptor {
             ip = request.getRemoteAddr();
         }
 
-        if(!RedisUtil.slideWindowLimitBan(IP_WINDOW_KEY, IP_BAN_KEY, IP_VIOLATE_KEY)){
+        if(! RedisUtil.slideWindowLimitBan(IP_WINDOW_KEY, IP_BAN_KEY, IP_VIOLATE_KEY)){
             return write401(response, "请求过于频繁");
         }
 
