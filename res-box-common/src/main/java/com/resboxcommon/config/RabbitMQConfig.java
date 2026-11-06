@@ -1,6 +1,8 @@
 package com.resboxcommon.config;
 
 
+import com.resboxcommon.alarm.service.AlarmService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.core.*;
 
@@ -11,18 +13,25 @@ import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+
 import static com.resboxcommon.constant.RabbitMQConstant.*;
 
 @Configuration
 @Slf4j
+@RequiredArgsConstructor
 public class RabbitMQConfig {
     private final String X_DEAD_LETTER_EXCHANGE = "x-dead-letter-exchange";
     private final String X_DEAD_LETTER_ROUTING_KEY = "x-dead-letter-routing-key";
 
+    private final AlarmService alarmService;
+
+
+
     // ====================== JSON反序列化 ======================
+
     @Bean
     public MessageConverter jsonMessageConverter() {
-        return new JacksonJsonMessageConverter();
+        return new JacksonJsonMessageConverter("dto");
     }
 
     @Bean
@@ -44,6 +53,7 @@ public class RabbitMQConfig {
             } else {
                 log.error("[confirm] 消息投递Broker失败 msgId:{},原因:{}", msgId, cause);
                 // 可在这里：更新消息表状态=投递失败，等待定时补发
+                alarmService.addAlarm("消息投递Broker失败 msgId:" + msgId + ",原因:" + cause);
             }
         });
 
@@ -54,6 +64,7 @@ public class RabbitMQConfig {
                     returned.getRoutingKey(),
                     returned.getMessage());
             // 路由失败，记录、告警
+            alarmService.addAlarm("消息路由失败 exchange:" + returned.getExchange() + ", routingKey:" + returned.getRoutingKey() + ", msg:" + returned.getMessage());
         });
 
         return rabbitTemplate;

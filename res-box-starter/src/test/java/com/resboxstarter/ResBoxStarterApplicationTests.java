@@ -3,6 +3,7 @@ package com.resboxstarter;
 import com.aliyun.sdk.service.oss2.OSSClient;
 
 import com.resboxaudit.mapper.BanWordMapper;
+import com.resboxcommon.utils.EmailUtil;
 import com.resboxcommon.utils.OssUtil;
 
 import com.resboxuser.entity.User;
@@ -26,6 +27,11 @@ class ResBoxStarterApplicationTests {
     private RabbitTemplate rabbitTemplate;
     @Autowired
     private ObjectMapper objectMapper;
+
+//    @Test
+//    void senndEmail(){
+//        EmailUtil.sendEmail("1696794368@qq.com", "测试邮件", "这是一封测试邮件");
+//    }
 
 //    @Test
 //    void test() {

@@ -22,6 +22,9 @@ public class RedisConstant {
     public static final String USER_BAN_KEY = "ban:user:";
     public static final String USER_VIOLATE_KEY = "violate:user:";
 
-    public static final String AI_WINDOW_KEY = "limit:ai:";
+    public static final String AI_WINDOW_KEY = "limit:ai";
+
+    public static final String MQ_MESSAGE_ID_KEY = "mq:message:id:";
+    public static final Long MQ_MESSAGE_ID_TTL_SECONDS = 60L;
 
 }

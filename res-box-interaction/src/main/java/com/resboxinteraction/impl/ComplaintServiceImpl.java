@@ -37,6 +37,7 @@ public class ComplaintServiceImpl implements ComplaintService {
         complaintMapper.insert(complaint);
 
         ReviewMessageDTO reviewMessageDTO = new ReviewMessageDTO();
+        reviewMessageDTO.setId(UUID.randomUUID().toString());
         reviewMessageDTO.setTargetId(targetId);
         reviewMessageDTO.setType(type);
         rabbitTemplate.convertAndSend(DIRECT_EXCHANGE, REVIEW_ROUTING_KEY, reviewMessageDTO,new CorrelationData(UUID.randomUUID().toString()));

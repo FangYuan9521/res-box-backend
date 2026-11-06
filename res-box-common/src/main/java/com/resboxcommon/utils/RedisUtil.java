@@ -41,7 +41,7 @@ public class RedisUtil {
         Long res = redisTemplate.execute(SLIDE_WINDOW_BAN_SCRIPT,
                 List.of(windowKey,banKey,violateKey),
                 String.valueOf(60000L),
-                String.valueOf(400L),
+                String.valueOf(300L),
                 String.valueOf(System.currentTimeMillis()),
                 String.valueOf(60000L),
                 String.valueOf(86400000L),

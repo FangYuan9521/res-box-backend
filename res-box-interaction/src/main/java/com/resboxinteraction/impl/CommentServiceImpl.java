@@ -66,6 +66,7 @@ public class CommentServiceImpl implements CommentService {
 
         // 4. 发送审核队列
         ReviewMessageDTO reviewMessageDTO = new ReviewMessageDTO();
+        reviewMessageDTO.setId(UUID.randomUUID().toString());
         reviewMessageDTO.setTargetId(comment.getId());
         reviewMessageDTO.setContent(content);
         reviewMessageDTO.setType(3);

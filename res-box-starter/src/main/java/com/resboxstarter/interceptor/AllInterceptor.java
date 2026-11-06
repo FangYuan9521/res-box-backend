@@ -32,7 +32,7 @@ public class AllInterceptor implements HandlerInterceptor {
             ip = request.getRemoteAddr();
         }
 
-        if(! RedisUtil.slideWindowLimitBan(IP_WINDOW_KEY, IP_BAN_KEY, IP_VIOLATE_KEY)){
+        if(! RedisUtil.slideWindowLimitBan(IP_WINDOW_KEY + ip, IP_BAN_KEY + ip, IP_VIOLATE_KEY + ip)){
             return write401(response, "请求过于频繁");
         }
 
@@ -55,7 +55,7 @@ public class AllInterceptor implements HandlerInterceptor {
 
         String userId = TokenUtil.getUserId(token);
         if(userId != null && !userId.isEmpty()){
-            if(!RedisUtil.slideWindowLimitBan(USER_WINDOW_KEY, USER_BAN_KEY, USER_VIOLATE_KEY)){
+            if(!RedisUtil.slideWindowLimitBan(USER_WINDOW_KEY + userId, USER_BAN_KEY + userId, USER_VIOLATE_KEY + userId)){
                 return write401(response, "请求过于频繁");
             }
         }

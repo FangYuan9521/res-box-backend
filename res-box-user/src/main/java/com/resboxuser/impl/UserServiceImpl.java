@@ -149,6 +149,7 @@ public class UserServiceImpl implements UserService {
 
         // 7. 发送MQ消息，进行AI审核
         ReviewMessageDTO reviewMessageDTO = new ReviewMessageDTO();
+        reviewMessageDTO.setId(UUID.randomUUID().toString());
         reviewMessageDTO.setTargetId(userId);
         reviewMessageDTO.setContent(nickname);
         reviewMessageDTO.setType(1);
