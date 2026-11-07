@@ -2,6 +2,35 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.resboxresource.mapper.ResourceMapper">
 
+    <resultMap id="ResourceVOMap" type="resource.vo.ResourceVO">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="avatar" property="avatar"/>
+        <result column="create_at" property="createAt"/>
+        <result column="update_at" property="updateAt"/>
+        <result column="status" property="status"/>
+        <result column="star" property="star"/>
+        <result column="page_view" property="pageView"/>
+        <collection property="infoList" ofType="resource.vo.ResourceInfoVO"
+                    select="selectResourceInfoList" column="id"/>
+    </resultMap>
+
+    <resultMap id="ResourceInfoVOMap" type="resource.vo.ResourceInfoVO">
+        <id column="id" property="id"/>
+        <result column="res_id" property="resId"/>
+        <result column="content" property="content"/>
+        <result column="type" property="type"/>
+        <result column="level" property="level"/>
+    </resultMap>
+
+    <select id="selectResourceInfoList" resultMap="ResourceInfoVOMap">
+        SELECT id, res_id, content, type, level
+        FROM resource_info
+        WHERE res_id = #{id}
+        ORDER BY level ASC
+    </select>
+
     <select id="list" resultType="com.resboxresource.entity.Resource">
         SELECT *
         FROM resource
@@ -66,6 +95,46 @@
             #{id}
         </foreach>
         )
+    </select>
+
+    <select id="listAdmin" resultType="com.resboxresource.entity.Resource">
+        SELECT *
+        FROM resource
+        <where>
+            <if test="input != null and input != '' and input.length()>1">
+                and match(title) against(#{input})
+            </if>
+            <if test="input != null and input != '' and input.length() == 1">
+                and title like CONCAT('%', #{input}, '%')
+            </if>
+            <if test="categoryId != null and categoryId != '' ">
+                and category_id = #{categoryId}
+            </if>
+        </where>
+        <choose>
+            <when test="sortType == 0 ">
+                ORDER BY update_at DESC
+            </when>
+            <when test="sortType == 1 ">
+                ORDER BY update_at
+            </when>
+            <when test="sortType == 2">
+                ORDER BY page_view DESC
+            </when>
+            <when test="sortType == 3">
+                ORDER BY page_view
+            </when>
+            <when test="sortType == 4">
+                ORDER BY star DESC
+            </when>
+            <when test="sortType == 5">
+                ORDER BY star
+            </when>
+        </choose>
+    </select>
+
+    <select id="selectByIdVO" resultMap="ResourceVOMap">
+        SELECT * FROM resource WHERE id = #{id} and status = 1
     </select>
 
 </mapper>

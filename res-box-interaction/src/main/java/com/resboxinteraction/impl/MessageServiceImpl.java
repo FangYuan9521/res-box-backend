@@ -40,9 +40,16 @@ public class MessageServiceImpl implements MessageService {
     @Override
     public void sendMessage(MessageDTO messageDTO) {
         Message message = new Message();
-        message.setUserId(messageDTO.getId());
+        message.setUserId(messageDTO.getUserId());
         message.setContent(messageDTO.getContent());
 
         messageMapper.insert(message);
+
+        if(messageDTO.getType() == 1){
+            message = new Message();
+            message.setContent("您的昵称包含敏感词，已重置");
+            message.setUserId(messageDTO.getTargetId());
+            messageMapper.insert(message);
+        }
     }
 }

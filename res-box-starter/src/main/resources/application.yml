@@ -16,6 +16,14 @@ spring:
     multipart:
       max-file-size: 1MB
       max-request-size: 20MB
+  mail:
+    host: ${mail.host}
+    port: ${mail.port}
+    username: ${mail.username}
+    password: ${mail.password}
+    default-encoding: UTF-8
+    ssl:
+      enabled: true
   rabbitmq:
     host: 127.0.0.1
     port: 5672
@@ -27,9 +35,17 @@ spring:
         concurrency: 2
         max-concurrency: 5
         default-requeue-rejected: false
+        # 手动确认ACK
+        acknowledge-mode: manual
     virtual-host: /vhost-res-box
+    # 解决发送消息丢失问题
     publisher-returns: true
     publisher-confirm-type: correlated
+    template:
+      mandatory: true
+      retry:
+        enabled: true
+
 
 logging:
   file:

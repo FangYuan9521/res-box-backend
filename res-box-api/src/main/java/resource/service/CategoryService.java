@@ -10,4 +10,6 @@ public interface CategoryService {
     void deleteCategory(String categoryId);
 
     List<CategoryDTO> listCategory();
+
+    void updateCategory(String categoryId, String title);
 }

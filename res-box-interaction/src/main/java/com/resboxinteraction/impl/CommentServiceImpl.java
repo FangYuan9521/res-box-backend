@@ -1,5 +1,7 @@
 package com.resboxinteraction.impl;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.resboxcommon.exception.BusinessException;
 import com.resboxcommon.utils.TrieUtil;
 import com.resboxinteraction.entity.Comment;
@@ -8,15 +10,18 @@ import dto.ReviewMessageDTO;
 import interaction.service.CommentService;
 import interaction.vo.CommentVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
+import result.PageResult;
 import user.service.UserService;
 import user.vo.UserVO;
 
 import java.util.List;
+import java.util.UUID;
 
-import static com.resboxcommon.CONST.RabbitMQConst.DIRECT_EXCHANGE;
-import static com.resboxcommon.CONST.RabbitMQConst.REVIEW_ROUTING_KEY;
+import static com.resboxcommon.constant.RabbitMQConstant.DIRECT_EXCHANGE;
+import static com.resboxcommon.constant.RabbitMQConstant.REVIEW_ROUTING_KEY;
 
 @Service
 @RequiredArgsConstructor
@@ -52,18 +57,20 @@ public class CommentServiceImpl implements CommentService {
         if(TrieUtil.containsBanWord(content)){
             throw new BusinessException("内容非法");
         }
-        // 3. 发送审核队列
-        ReviewMessageDTO reviewMessageDTO = new ReviewMessageDTO();
-        reviewMessageDTO.setTargetId(resId);
-        reviewMessageDTO.setContent(content);
-        reviewMessageDTO.setType(3);
-        rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,REVIEW_ROUTING_KEY,reviewMessageDTO);
-        // 4. 保存评论
+        // 3. 保存评论
         Comment comment = new Comment();
         comment.setUserId(userId);
         comment.setResId(resId);
         comment.setContent(content);
         commentMapper.insert(comment);
+
+        // 4. 发送审核队列
+        ReviewMessageDTO reviewMessageDTO = new ReviewMessageDTO();
+        reviewMessageDTO.setId(UUID.randomUUID().toString());
+        reviewMessageDTO.setTargetId(comment.getId());
+        reviewMessageDTO.setContent(content);
+        reviewMessageDTO.setType(3);
+        rabbitTemplate.convertAndSend(DIRECT_EXCHANGE,REVIEW_ROUTING_KEY,reviewMessageDTO,new CorrelationData(UUID.randomUUID().toString()));
     }
 
     @Override
@@ -95,5 +102,19 @@ public class CommentServiceImpl implements CommentService {
     public List<CommentVO> pageComment(String resId) {
         List<Comment> comments = commentMapper.selectByResId(resId);
         return comments.stream().map(this::commentToCommentVO).toList();
+    }
+
+    @Override
+    public PageResult<CommentVO> getCommentList(Integer pageSize, Integer pageNum) {
+        Page<Comment> page = new Page<>(pageNum, pageSize);
+        IPage<Comment> commentIPage = commentMapper.selectPage(page,null);
+
+        List<CommentVO> list = commentIPage.getRecords().stream().map(this::commentToCommentVO).toList();
+        return new PageResult<>(list, commentIPage.getTotal(), commentIPage.getCurrent(), commentIPage.getSize(), commentIPage.getPages());
+    }
+
+    @Override
+    public void changeComment(String commentId) {
+        commentMapper.changeComment(commentId);
     }
 }

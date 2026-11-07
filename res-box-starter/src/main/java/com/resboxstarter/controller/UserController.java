@@ -1,6 +1,7 @@
 package com.resboxstarter.controller;
 
 
+import com.resboxcommon.face.NeedAdmin;
 import com.resboxcommon.face.NeedUser;
 import com.resboxcommon.utils.TokenUtil;
 import result.Result;
@@ -75,8 +76,7 @@ public class UserController {
     @PostMapping("/logout")
     @NeedUser
     public Result<?> logout(@RequestHeader("Authorization") String token){
-        String userId = TokenUtil.getUserId(token);
-        userService.logout(userId);
+        userService.logout(token);
         return Result.success();
     }
 
@@ -90,6 +90,51 @@ public class UserController {
     @GetMapping("/isLogin")
     @NeedUser
     public Result<?> isLogin(){
+        return Result.success();
+    }
+
+    @PostMapping("/loginAdmin")
+    public Result<?> loginAdmin(@RequestParam String username, @RequestParam String password){
+        return Result.success(userService.loginAdmin(username, password));
+    }
+
+    @GetMapping("/checkLoginAdmin")
+    @NeedAdmin
+    public Result<?> checkLoginAdmin(){
+        return Result.success();
+    }
+
+    @GetMapping("/list")
+    @NeedAdmin
+    public Result<?> getUserInfoList(@RequestParam(required = false,defaultValue = "1") int pageNum,
+                                     @RequestParam(required = false,defaultValue = "10") int pageSize){
+        return Result.success(userService.getUserList(pageNum, pageSize));
+    }
+
+    @PostMapping("/ban")
+    @NeedAdmin
+    public Result<?> banUser(@RequestParam String userId){
+        userService.banUser(userId);
+        return Result.success();
+    }
+
+    @PostMapping("/reset/nickname")
+    @NeedAdmin
+    public Result<?> resetNickname(@RequestParam String userId){
+        userService.resetNickname(userId);
+        return Result.success();
+    }
+
+    @GetMapping("/role/list")
+    @NeedAdmin
+    public Result<?> getRoleList(){
+        return Result.success(userService.getRoleList());
+    }
+
+    @PostMapping("/update/role")
+    @NeedAdmin
+    public Result<?> updateRole(@RequestParam String userId, @RequestParam String roleId){
+        userService.updateRole(userId, roleId);
         return Result.success();
     }
 

@@ -1,6 +1,5 @@
 package com.resboxcommon.utils;
 
-import com.resboxcommon.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -10,8 +9,8 @@ import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
-import static com.resboxcommon.CONST.RedisConst.*;
-import static com.resboxcommon.CONST.RedisConst.TOKEN_EXP;
+import static com.resboxcommon.constant.RedisConstant.*;
+import static com.resboxcommon.constant.RedisConstant.TOKEN_EXP;
 
 @RequiredArgsConstructor
 @Component
@@ -23,49 +22,61 @@ public class TokenUtil {
         TokenUtil.redisTemplate = template;
     }
 
+    // 创建token
     public static String createToken(){
         return UUID.randomUUID().toString().replace("-", "");
     }
 
+    // 判断是否登录
     public static Boolean isLogin(String token){
-        String key = TOKEN_KEY+token;
+        String key = USER_ID_KEY+token;
         return redisTemplate.opsForValue().get(key) != null;
     }
 
+    // 判断是否管理员
     public static Boolean isAdmin(String token){
-        String key = TOKEN_KEY+token;
-
-        String userId = redisTemplate.opsForValue().get(key);
+        // 1. 拼接redis key
+        String userId = redisTemplate.opsForValue().get(USER_ID_KEY + token);
         if(userId == null){
-            throw new BusinessException("无权限");
+            return false;
         }
-
-        String roleId = redisTemplate.opsForValue().get(TOKEN_ROLE_KEY + userId);
-
+        // 3. 获取角色id
+        String roleKey = USER_ROLE_KEY + userId;
+        String roleId = redisTemplate.opsForValue().get(roleKey);
+        // 4. 检验用户是否为管理员
         return "1".equals(roleId);
     }
 
+    // 刷新token有效期
     public static void resetTTL(String token){
-        String key = TOKEN_KEY+token;
-        String userId = redisTemplate.opsForValue().get(key);
-        if (userId == null) {
+        String userIdKey = USER_ID_KEY + token;
+        String userId = redisTemplate.opsForValue().get(userIdKey);
+        if(userId == null || userId.isEmpty()){
             return;
         }
+        String roleKey = USER_ROLE_KEY + userId;
 
-        Long expire = redisTemplate.getExpire(key);
-        if (expire <= TOKEN_EXP/2){
+        // 获取剩余ttl，单位秒
+        Long ttl = redisTemplate.getExpire(userIdKey);
+        // ttl == -2 不存在；ttl == -1 永久不过期
+        if (ttl == null || ttl <= 0) {
+            return;
+        }
+        // 过半就续期
+        if (ttl <= TOKEN_EXP / 2) {
             Expiration expiration = Expiration.seconds(TOKEN_EXP);
-            redisTemplate.expire(key, expiration);
-            redisTemplate.expire(TOKEN_ROLE_KEY + userId, expiration);
-            redisTemplate.expire(TOKEN_USERID_KEY + userId, expiration);
+            redisTemplate.expire(userIdKey, expiration);
+            redisTemplate.expire(roleKey, expiration);
         }
     }
 
+    // 获取用户id
     public static String getUserId(String token){
-        String key = TOKEN_KEY+token;
-        if (!redisTemplate.hasKey(key)) {
-            throw new BusinessException("无权限");
-        }
+        String key = USER_ID_KEY+token;
         return redisTemplate.opsForValue().get(key);
     }
+
+
+
+
 }

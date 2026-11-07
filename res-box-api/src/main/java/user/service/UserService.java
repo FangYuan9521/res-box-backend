@@ -1,6 +1,8 @@
 package user.service;
 
 
+import result.PageResult;
+import user.vo.RoleVO;
 import user.vo.UserVO;
 
 import java.util.List;
@@ -15,13 +17,19 @@ public interface UserService {
 
     void updatePassword(String userId, String oldPassword, String newPassword);
 
-    void logout(String userId);
+    void logout(String token);
 
     String loginAdmin(String username, String password);
 
-    List<UserVO> getUserInfoList(String userId);
-
-    void banNickname(String userId);
-
     UserVO getUserInfo(String userId);
+
+    PageResult<UserVO> getUserList(int pageNum, int pageSize);
+
+    void banUser(String userId);
+
+    void resetNickname(String userId);
+
+    List<RoleVO> getRoleList();
+
+    void updateRole(String userId, String roleId);
 }

@@ -13,48 +13,51 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static com.resboxcommon.constant.RedisConstant.AI_WINDOW_KEY;
+
 @RequiredArgsConstructor
 @Component
 public class AiReviewUtil {
     private final ChatModel chatModel;
 
-    @Retryable(value = {Exception.class})
+
+    @Retryable(value = {RateLimitException.class})
     public List<String> getBanWord(String content) {
         SystemMessage systemMessage = SystemMessage.systemMessage("任务：审核用户昵称。\n" +
                 "规则：\n" +
-                "1. 昵称包含色情、暴力、辱骂、涉政、广告、引流、违法违规，输出 1（不通过）\n" +
-                "2. 昵称正常合规，输出 0（通过）\n" +
-                "3. 如果昵称违规，在数字后面添加违禁词（可有多个违禁词,违禁词必须是昵称内包含的，不能虚构），例如（1:违禁词1,违禁词2）\n" +
+                "1. 昵称包含色情、暴力、辱骂、涉政、广告、引流、违法违规，直接输出包含的违禁词，多个用英文逗号分隔\n" +
+                "2. 昵称正常合规，什么都不要输出（空文本）\n" +
+                "3. 违禁词必须是昵称内包含的，不能虚构\n" +
                 "4. 违规昵称必须是严格违法，不严格违法算作通过\n" +
-                "要求：**严格按照要求输出，不要额外文字，违禁词必须是昵称内包含的，不能虚构**");
+                "要求：严格按照要求输出，不要额外文字、不要数字、不要解释，合规返回空，违规只输出违禁词，多个逗号分隔");
         UserMessage userMessage = UserMessage.from("昵称：" + content);
 
-        String res = "";
-        try {
-            String raw = chatModel.chat(systemMessage, userMessage).aiMessage().text();
-            res = raw.trim();
-            if (!res.startsWith("0") && !res.startsWith("1")) {
-                throw new BusinessException("AI审核返回格式异常");
+        int retryCount = 0;
+        while(!RedisUtil.slideWindowLimit(AI_WINDOW_KEY) && retryCount < 3){
+            retryCount++;
+            try {
+                Thread.sleep(1000L * retryCount);
+            } catch (InterruptedException e) {
+                throw new BusinessException("系统繁忙，请稍后再试");
             }
-
-            if (res.startsWith("1")) {
-                String[] split = res.split(":", 2);
-                List<String> wordList = new ArrayList<>();
-                if (split.length >= 2) {
-                    String wordStr = split[1].trim();
-                    if (!wordStr.isBlank()) {
-                        wordList = Arrays.stream(wordStr.split(","))
-                                .map(String::trim)
-                                .filter(s -> !s.isBlank())
-                                .toList();
-                    }
-                }
-                return wordList;
-            }
-            return new ArrayList<>();
-        } catch (RateLimitException e) {
-            // 阿里云模型QPS超限
-            throw new BusinessException("内容审核服务繁忙，请稍后重试");
         }
+        if (!RedisUtil.slideWindowLimit(AI_WINDOW_KEY)) {
+            throw new BusinessException("AI本地限流等待失败");
+        }
+
+        String raw = chatModel.chat(systemMessage, userMessage).aiMessage().text();
+        if(raw == null){
+            return new ArrayList<>();
+        }
+        String res = raw.trim();
+
+        if (res.isBlank()) {
+            return new ArrayList<>();
+        }
+
+        return Arrays.stream(res.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isBlank())
+                .toList();
     }
 }
