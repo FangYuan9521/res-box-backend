@@ -6,10 +6,8 @@ import com.resboxcommon.alarm.entity.Alarm;
 import com.resboxcommon.alarm.mapper.AlarmMapper;
 import com.resboxcommon.alarm.service.AlarmService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-
-import java.time.format.DateTimeFormatter;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -17,6 +15,7 @@ public class AlarmServiceImpl implements AlarmService {
     private final AlarmMapper alarmMapper;
 
     @Override
+    @Async
     public void addAlarm(String content) {
         Alarm alarm = new Alarm();
         alarm.setContent(content);
