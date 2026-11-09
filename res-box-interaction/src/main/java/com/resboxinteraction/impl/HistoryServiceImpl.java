@@ -75,6 +75,8 @@ public class HistoryServiceImpl implements HistoryService {
             return;
         }
 
+        resourceService.addView(resId);
+
         redisTemplate.opsForValue().set(VIEW_KEY+resId + ":" +ip, "1" , Expiration.seconds(VIEW_TTL_SECONDS));
     }
 }

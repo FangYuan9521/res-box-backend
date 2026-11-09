@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.resboxinteraction.entity.History;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface HistoryMapper extends BaseMapper<History> {
@@ -19,4 +20,5 @@ public interface HistoryMapper extends BaseMapper<History> {
 
     @Select("SELECT * FROM history WHERE user_id = #{userId} AND res_id = #{resId}")
     History selectByResIdAndUserId(String userId, String resId);
+
 }
