@@ -45,6 +45,9 @@ spring:
       mandatory: true
       retry:
         enabled: true
+  threads:
+    virtual:
+      enabled: true
 
 
 logging:

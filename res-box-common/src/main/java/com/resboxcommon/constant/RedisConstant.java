@@ -27,4 +27,7 @@ public class RedisConstant {
     public static final String MQ_MESSAGE_ID_KEY = "mq:message:id:";
     public static final Long MQ_MESSAGE_ID_TTL_SECONDS = 60L;
 
+    public static final String VIEW_KEY = "view:";
+    public static final Long VIEW_TTL_SECONDS = 30*60L;
+
 }

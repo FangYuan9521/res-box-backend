@@ -4,6 +4,7 @@ import com.resboxcommon.face.NeedAdmin;
 import com.resboxcommon.face.NeedUser;
 import com.resboxcommon.utils.TokenUtil;
 import interaction.service.*;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import result.Result;
@@ -18,6 +19,7 @@ public class InteractionController {
     private final MessageService messageService;
     private final ComplaintService complaintService;
 
+    private final HttpServletRequest request;
 
     /**
      * 分页获取用户历史记录
@@ -49,6 +51,13 @@ public class InteractionController {
     public Result<?> history(@RequestHeader("Authorization") String token, @RequestParam String resId){
         String userId = TokenUtil.getUserId(token);
         historyService.addHistory(userId, resId);
+        return Result.success();
+    }
+
+    @PostMapping("/view")
+    public Result<?> view(@RequestParam String resId){
+        String ip = String.valueOf(request.getAttribute("ip"));
+        historyService.addView(ip,resId);
         return Result.success();
     }
 
