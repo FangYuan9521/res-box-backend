@@ -21,11 +21,17 @@ public class BanWordServiceImpl implements BanWordService {
     private final BanWordMapper banWordMapper;
     @Override
     public void addBanWordString(List<String> banWords) {
+        if (banWords == null || banWords.isEmpty()) {
+            return;
+        }
         banWordMapper.insertBatchIGNORE(banWords);
     }
 
     @Override
     public void addBanWordFile(List<MultipartFile> files) {
+        if (files == null || files.isEmpty()) {
+            throw new BusinessException("文件不能为空");
+        }
         List<String> allWords = new ArrayList<>();
         for (MultipartFile file : files) {
             try {
@@ -42,6 +48,9 @@ public class BanWordServiceImpl implements BanWordService {
         }
         // 去重
         List<String> distinctWords = allWords.stream().distinct().toList();
+        if (distinctWords.isEmpty()) {
+            throw new BusinessException("文件中没有有效的违禁词");
+        }
         banWordMapper.insertBatchIGNORE(distinctWords);
     }
 

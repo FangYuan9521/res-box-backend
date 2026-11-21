@@ -81,6 +81,13 @@
             <version>3.2.4</version>
         </dependency>
 
+        <!-- 契约层：统一使用 api 模块的 Result / PageResult，避免两份同构类 -->
+        <dependency>
+            <groupId>com</groupId>
+            <artifactId>res-box-api</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+
     </dependencies>
 
 

@@ -3,6 +3,7 @@ package com.resboxinteraction.impl;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.resboxcommon.exception.BusinessException;
 import com.resboxinteraction.entity.Complaint;
 import com.resboxinteraction.mapper.ComplaintMapper;
 import dto.ReviewMessageDTO;
@@ -30,6 +31,9 @@ public class ComplaintServiceImpl implements ComplaintService {
 
     @Override
     public void addComplaint(String userId, String targetId, Integer type) {
+        if(type == null || type < 1 || type > 3){
+            throw new BusinessException("投诉类型错误");
+        }
         Complaint complaint = new Complaint();
         complaint.setUserId(userId);
         complaint.setTargetId(targetId);
@@ -65,13 +69,22 @@ public class ComplaintServiceImpl implements ComplaintService {
     @Override
     public void changeComplaint(String complaintId, Integer status) {
         Complaint complaint = complaintMapper.selectById(complaintId);
+        if(complaint == null){
+            throw new BusinessException("投诉不存在");
+        }
 
         complaint.setStatus(status);
 
         complaintMapper.updateById(complaint);
 
         if(status == 1){
-            rabbitTemplate.convertAndSend(DIRECT_EXCHANGE, COMPLAINT_ROUTING_KEY, complaint, new CorrelationData(UUID.randomUUID().toString()));
+            // 消费端按 ReviewMessageDTO 解析，不能直接投递 Complaint 实体
+            ReviewMessageDTO reviewMessageDTO = new ReviewMessageDTO();
+            reviewMessageDTO.setId(UUID.randomUUID().toString());
+            reviewMessageDTO.setTargetId(complaint.getTargetId());
+            reviewMessageDTO.setUserId(complaint.getUserId());
+            reviewMessageDTO.setType(complaint.getType());
+            rabbitTemplate.convertAndSend(DIRECT_EXCHANGE, COMPLAINT_ROUTING_KEY, reviewMessageDTO, new CorrelationData(UUID.randomUUID().toString()));
         }
 
     }

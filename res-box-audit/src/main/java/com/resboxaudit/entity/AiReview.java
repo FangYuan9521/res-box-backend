@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 public class AiReview {
     private String id;
     private String targetId;
-    // 0:资源 1:评论
+    // 1:用户 2:资源 3:评论
     private Integer type;
     // 0:异常 1:正常
     private Integer aiRes;

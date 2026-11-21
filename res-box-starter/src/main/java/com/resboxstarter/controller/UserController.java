@@ -3,11 +3,13 @@ package com.resboxstarter.controller;
 
 import com.resboxcommon.face.NeedAdmin;
 import com.resboxcommon.face.NeedUser;
-import com.resboxcommon.utils.TokenUtil;
 import result.Result;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import user.service.UserService;
+import user.vo.LoginVO;
+
+import static com.resboxcommon.constant.AuthConstant.REFRESH_TOKEN_HEADER;
 
 
 @RestController
@@ -16,15 +18,20 @@ import user.service.UserService;
 public class UserController {
     private final UserService userService;
     /**
-     * 用户登录
-     * @param username
-     * @param password
-     * @return String
+     * 用户登录：返回 accessToken（JWT，30 分钟）+ refreshToken（UUID，7 天滑动）
      */
     @PostMapping("/login")
-    public Result<?> login(@RequestParam String username, @RequestParam String password){
-        String token = userService.login(username,password);
-        return Result.success(token);
+    public Result<LoginVO> login(@RequestParam String username, @RequestParam String password){
+        LoginVO tokens = userService.login(username,password);
+        return Result.success(tokens);
+    }
+
+    /**
+     * 无感刷新：拿长 token 换新的短 token，长 token 同时续期
+     */
+    @PostMapping("/refresh")
+    public Result<LoginVO> refresh(@RequestHeader(value = REFRESH_TOKEN_HEADER, required = false) String refreshToken){
+        return Result.success(userService.refresh(refreshToken));
     }
 
     /**
@@ -41,49 +48,45 @@ public class UserController {
 
     /**
      * 更新用户昵称
-     * @param token
+     * @param userId 拦截器从短 token 解析后写入的请求属性
      * @param newNickname
      * @return Void
      */
     @PutMapping("/update/nickname")
     @NeedUser
-    public Result<?> updateNickname(@RequestHeader("Authorization") String token,@RequestParam String newNickname){
-        String userId = TokenUtil.getUserId(token);
+    public Result<?> updateNickname(@RequestAttribute("userId") String userId, @RequestParam String newNickname){
         userService.updateNickname(userId,newNickname);
         return Result.success();
     }
 
     /**
      * 更新用户密码
-     * @param token
+     * @param userId
      * @param oldPassword
      * @param newPassword
      * @return Void
      */
     @PutMapping("/update/password")
     @NeedUser
-    public Result<?> updatePassword(@RequestHeader("Authorization") String token, @RequestParam String oldPassword, @RequestParam String newPassword){
-        String userId = TokenUtil.getUserId(token);
+    public Result<?> updatePassword(@RequestAttribute("userId") String userId, @RequestParam String oldPassword, @RequestParam String newPassword){
         userService.updatePassword(userId, oldPassword, newPassword);
         return Result.success();
     }
 
     /**
-     * 用户登出
-     * @param token
+     * 用户登出：只吊销长 token，不要求短 token 仍有效
+     * @param refreshToken
      * @return Void
      */
     @PostMapping("/logout")
-    @NeedUser
-    public Result<?> logout(@RequestHeader("Authorization") String token){
-        userService.logout(token);
+    public Result<?> logout(@RequestHeader(value = REFRESH_TOKEN_HEADER, required = false) String refreshToken){
+        userService.logout(refreshToken);
         return Result.success();
     }
 
     @GetMapping("/info")
     @NeedUser
-    public Result<?> getUserInfo(@RequestHeader("Authorization") String token){
-        String userId = TokenUtil.getUserId(token);
+    public Result<?> getUserInfo(@RequestAttribute("userId") String userId){
         return Result.success(userService.getUserInfo(userId));
     }
 
@@ -94,7 +97,7 @@ public class UserController {
     }
 
     @PostMapping("/loginAdmin")
-    public Result<?> loginAdmin(@RequestParam String username, @RequestParam String password){
+    public Result<LoginVO> loginAdmin(@RequestParam String username, @RequestParam String password){
         return Result.success(userService.loginAdmin(username, password));
     }
 

@@ -10,7 +10,7 @@ import static com.resboxcommon.constant.RedisConstant.TODAY_VISIT_KEY;
 
 @Component
 @RequiredArgsConstructor
-public class statisticTask {
+public class StatisticTask {
     private final StringRedisTemplate redisTemplate;
 
     @Scheduled(cron = "0 0 0 * * ?")

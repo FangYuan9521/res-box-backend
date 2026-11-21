@@ -92,6 +92,8 @@ public class ReviewConsumer {
             log.info("投诉队列消费中。。。");
             reviewConsumerService.complaintFunction(messageDTO);
 
+            // 与审核队列保持一致：成功后写幂等标记，避免重复投诉重复处置
+            redisTemplate.opsForValue().set(MQ_MESSAGE_ID_KEY + messageDTO.getId(), "1", Expiration.seconds(MQ_MESSAGE_ID_TTL_SECONDS));
             channel.basicAck(deliveryTag, false);
         } catch (Exception e) {
             log.error("投诉消费异常", e);

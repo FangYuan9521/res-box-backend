@@ -2,7 +2,8 @@ package com.resboxcommon.exception.handler;
 
 
 import com.resboxcommon.exception.BusinessException;
-import com.resboxcommon.result.Result;
+import result.Result;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -16,8 +17,9 @@ public class GlobalExceptionHandler {
         return Result.error(e.getMsg());
     }
     @ExceptionHandler(Exception.class)
-    public Result<?> handleAllException(Exception e){
-        log.error(e.getMessage());
+    public Result<?> handleAllException(Exception e, HttpServletRequest request){
+        // 打印完整堆栈，排 500 直接看 logs/resbox.log；返回给前端仍脱敏
+        log.error("未处理异常 {} {}", request.getMethod(), request.getRequestURI(), e);
         return Result.error("服务器异常");
     }
 }

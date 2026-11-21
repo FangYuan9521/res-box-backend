@@ -31,6 +31,30 @@
         ORDER BY level ASC
     </select>
 
+    <!-- 列表与后台列表共用同一套排序规则，sortType=6/空 时默认按更新时间倒序 -->
+    <sql id="orderBySort">
+        <choose>
+            <when test="sortType == 1">
+                ORDER BY update_at
+            </when>
+            <when test="sortType == 2">
+                ORDER BY page_view DESC
+            </when>
+            <when test="sortType == 3">
+                ORDER BY page_view
+            </when>
+            <when test="sortType == 4">
+                ORDER BY star DESC
+            </when>
+            <when test="sortType == 5">
+                ORDER BY star
+            </when>
+            <otherwise>
+                ORDER BY update_at DESC
+            </otherwise>
+        </choose>
+    </sql>
+
     <select id="list" resultType="com.resboxresource.entity.Resource">
         SELECT *
         FROM resource
@@ -46,45 +70,9 @@
                 and category_id = #{categoryId}
             </if>
         </where>
-        <choose>
-            <when test="sortType == 0 ">
-                ORDER BY update_at DESC
-            </when>
-            <when test="sortType == 1 ">
-                ORDER BY update_at
-            </when>
-            <when test="sortType == 2">
-                ORDER BY page_view DESC
-            </when>
-            <when test="sortType == 3">
-                ORDER BY page_view
-            </when>
-            <when test="sortType == 4">
-                ORDER BY star DESC
-            </when>
-            <when test="sortType == 5">
-                ORDER BY star
-            </when>
-        </choose>
+        <include refid="orderBySort"/>
     </select>
 
-    <select id="getHistory" resultType="com.resboxresource.entity.Resource">
-        SELECT resource.* from resource join history on history.user_id = #{userId} and history.res_id = resource.id
-        <where>
-            <if test="input != null and input != '' ">
-                match(resource.title) against(#{input})
-            </if>
-        </where>
-    </select>
-
-    <select id="getStar" resultType="com.resboxresource.entity.Resource">
-        SELECT resource.* from resource join collect on collect.user_id = #{userId} and collect.res_id = resource.id
-        <where>
-            <if test="input != null and input != '' ">
-                match(resource.title) against(#{input})
-            </if>
-        </where>
-    </select>
     <select id="listByIds" resultType="com.resboxresource.entity.Resource">
         SELECT * FROM resource WHERE id IN
                                <foreach item="id" collection="resIds" separator="," open="(" close=")">
@@ -111,26 +99,7 @@
                 and category_id = #{categoryId}
             </if>
         </where>
-        <choose>
-            <when test="sortType == 0 ">
-                ORDER BY update_at DESC
-            </when>
-            <when test="sortType == 1 ">
-                ORDER BY update_at
-            </when>
-            <when test="sortType == 2">
-                ORDER BY page_view DESC
-            </when>
-            <when test="sortType == 3">
-                ORDER BY page_view
-            </when>
-            <when test="sortType == 4">
-                ORDER BY star DESC
-            </when>
-            <when test="sortType == 5">
-                ORDER BY star
-            </when>
-        </choose>
+        <include refid="orderBySort"/>
     </select>
 
     <select id="selectByIdVO" resultMap="ResourceVOMap">

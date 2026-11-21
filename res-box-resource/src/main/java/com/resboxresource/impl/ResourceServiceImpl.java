@@ -56,9 +56,10 @@ public class ResourceServiceImpl implements ResourceService {
         vo.setStar(entity.getStar());
         vo.setPageView(entity.getPageView());
         try {
-            vo.setAvatar(ossUtil.generatePresignedUrl(entity.getAvatar()));
+            // 只做本地签名，不 headObject：列表 N 条不再产生 N 次 OSS 网络往返
+            vo.setAvatar(ossUtil.presign(entity.getAvatar()));
         } catch (Exception ex) {
-            log.error("获取图片失败:{}", ex.getMessage());
+            log.error("生成图片签名失败:{}", ex.getMessage());
             vo.setAvatar(null);
         }
         return vo;
@@ -133,6 +134,9 @@ public class ResourceServiceImpl implements ResourceService {
         }
         // 2. 从缓存中获取资源信息
         ResourceVO resource = RedisUtil.getCacheString(RESOURCE_INFO_KEY,resId,ResourceVO.class,resourceMapper::selectByIdVO);
+        if(resource == null){
+            throw new BusinessException("资源不存在或已下架");
+        }
 
         // 3. 获取封面临时url
         try {
@@ -143,6 +147,9 @@ public class ResourceServiceImpl implements ResourceService {
 
         // 4. 获取资源信息
         List<ResourceInfoVO> infoList = resource.getInfoList();
+        if(infoList == null){
+            return resource;
+        }
 
         // 5. 获取资源图片临时url
         for(ResourceInfoVO info : infoList){
@@ -204,7 +211,9 @@ public class ResourceServiceImpl implements ResourceService {
             return resourceInfo;
         }).toList();
 
-        resourceInfoMapper.insert(list);
+        if(!list.isEmpty()){
+            resourceInfoMapper.insert(list);
+        }
     }
 
     @Override
@@ -220,6 +229,9 @@ public class ResourceServiceImpl implements ResourceService {
     @Override
     public void banResource(String targetId) {
         Resource resource = resourceMapper.selectById(targetId);
+        if(resource == null){
+            throw new BusinessException("资源不存在");
+        }
         resource.setStatus(0);
         resourceMapper.updateById(resource);
     }
@@ -312,11 +324,16 @@ public class ResourceServiceImpl implements ResourceService {
             }
         }
 
-        resourceInfoMapper.insert(insertList);
-
-        resourceInfoMapper.updateById(updateList);
-
-        resourceInfoMapper.deleteByIds(deleteList);
+        // 三批都可能是空集合，MyBatis-Plus 批量方法不接受空参数
+        if(!insertList.isEmpty()){
+            resourceInfoMapper.insert(insertList);
+        }
+        if(!updateList.isEmpty()){
+            resourceInfoMapper.updateById(updateList);
+        }
+        if(!deleteList.isEmpty()){
+            resourceInfoMapper.deleteByIds(deleteList);
+        }
 
         resourceMapper.updateById(entity);
     }

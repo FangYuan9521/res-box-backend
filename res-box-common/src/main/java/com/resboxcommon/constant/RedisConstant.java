@@ -1,9 +1,16 @@
 package com.resboxcommon.constant;
 
 public class RedisConstant {
-    public static final String USER_ID_KEY = "user:id:";
-    public static final String USER_ROLE_KEY = "user:role:";
-    public static final Long TOKEN_EXP = 24*60*60L;
+    /** 长期 refresh token（UUID）→ userId */
+    public static final String REFRESH_TOKEN_KEY = "user:refresh:";
+    /**
+     * 用户角色版本：改角色时 INCR。
+     * 短 JWT 带 ver，拦截器比对，版本不一致立即 40101，刷新后拿到新角色。
+     * 不再缓存 user:role（roleId 以数据库为准）。
+     */
+    public static final String USER_ROLE_VERSION_KEY = "user:rolever:";
+    /** 长 token 有效期：7 天，滑动过期（每次刷新重置） */
+    public static final Long REFRESH_TOKEN_EXP = 7*24*60*60L;
 
     public static final String USER_INFO_KEY = "cache:user:";
     public static final String RESOURCE_INFO_KEY = "cache:resource:";

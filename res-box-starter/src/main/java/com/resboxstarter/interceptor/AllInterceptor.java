@@ -2,8 +2,9 @@ package com.resboxstarter.interceptor;
 
 import com.resboxcommon.face.NeedAdmin;
 import com.resboxcommon.face.NeedUser;
+import com.resboxcommon.service.AuthTokenService;
+import com.resboxcommon.utils.JwtUtil;
 import com.resboxcommon.utils.RedisUtil;
-import com.resboxcommon.utils.TokenUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.io.IOException;
 
+import static com.resboxcommon.constant.AuthConstant.*;
 import static com.resboxcommon.constant.RedisConstant.*;
 
 
@@ -23,22 +25,25 @@ import static com.resboxcommon.constant.RedisConstant.*;
 @RequiredArgsConstructor
 public class AllInterceptor implements HandlerInterceptor {
     private final StringRedisTemplate redisTemplate;
+    private final JwtUtil jwtUtil;
+    private final AuthTokenService authTokenService;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         // 1. 获取ip
         String ip = request.getHeader("X-Real-IP");
-        if(ip == null || ip.isEmpty()) {
+        if (ip == null || ip.isEmpty()) {
             ip = request.getRemoteAddr();
         }
         request.setAttribute("ip", ip);
 
-        if(! RedisUtil.slideWindowLimitBan(IP_WINDOW_KEY + ip, IP_BAN_KEY + ip, IP_VIOLATE_KEY + ip)){
-            return write401(response, "请求过于频繁");
+        // IP 限流：语义是 429，不是未登录 401（前端不会因此清 token）
+        if (!RedisUtil.slideWindowLimitBan(IP_WINDOW_KEY + ip, IP_BAN_KEY + ip, IP_VIOLATE_KEY + ip)) {
+            return write429(response, "请求过于频繁，请稍后再试");
         }
 
         log.info("{} {} ip: {}", request.getMethod(), request.getRequestURI(), ip);
-        redisTemplate.opsForSet().add(TODAY_IPS_KEY,ip);
+        redisTemplate.opsForSet().add(TODAY_IPS_KEY, ip);
 
         // 2. 不是Controller方法，直接放行（静态资源等）
         if (!(handler instanceof HandlerMethod handlerMethod)) {
@@ -47,59 +52,83 @@ public class AllInterceptor implements HandlerInterceptor {
 
         redisTemplate.opsForValue().increment(TODAY_VISIT_KEY);
 
-        String token = request.getHeader("Authorization");
-
-        // 3. 刷新TTL
-        if(token != null) {
-            TokenUtil.resetTTL(token);
-        }
-
-        String userId = TokenUtil.getUserId(token);
-        if(userId != null && !userId.isEmpty()){
-            if(!RedisUtil.slideWindowLimitBan(USER_WINDOW_KEY + userId, USER_BAN_KEY + userId, USER_VIOLATE_KEY + userId)){
-                return write401(response, "请求过于频繁");
-            }
-        }
-
-        // 4. 拿到方法上的注解
+        // 3. 方法上的注解
         boolean needAdmin = handlerMethod.hasMethodAnnotation(NeedAdmin.class);
         boolean needUser = handlerMethod.hasMethodAnnotation(NeedUser.class);
 
-        // 5. 不需要鉴权，直接放行
+        // 4. 解析短 token（JWT）：有效且角色版本一致才把 userId/roleId 放进请求属性
+        String token = request.getHeader(AUTHORIZATION_HEADER);
+        JwtUtil.ParseResult parsed = jwtUtil.parse(token);
+        String roleId = null;
+        boolean versionMatched = false;
+        if (parsed.status() == JwtUtil.Status.VALID) {
+            JwtUtil.Claims claims = parsed.claims();
+            long currentVersion = authTokenService.currentRoleVersion(claims.userId());
+            if (claims.version() == currentVersion) {
+                versionMatched = true;
+                request.setAttribute(ATTR_USER_ID, claims.userId());
+                request.setAttribute(ATTR_ROLE_ID, claims.roleId());
+                roleId = claims.roleId();
+
+                // 用户维度限流
+                if (!RedisUtil.slideWindowLimitBan(USER_WINDOW_KEY + claims.userId(), USER_BAN_KEY + claims.userId(), USER_VIOLATE_KEY + claims.userId())) {
+                    return write429(response, "请求过于频繁，请稍后再试");
+                }
+            } else {
+                log.info("角色版本已变更，旧短 token 失效，userId:{} tokenVer:{} currentVer:{}",
+                        claims.userId(), claims.version(), currentVersion);
+            }
+        }
+
+        // 5. 不需要鉴权，直接放行（过期 token / 角色版本过期都不拦公开接口）
         if (!needAdmin && !needUser) {
             return true;
         }
 
-        // 6. 需要鉴权，但token为空
+        // 6. 需要鉴权：未带 token
         if (token == null || token.isBlank()) {
             log.warn("没有token");
-            return write401(response, "无权限");
+            return write401(response, "无权限", 401);
         }
 
-        // 7. 管理员权限校验
-        if (needAdmin) {
-            if (!TokenUtil.isAdmin(token)) {
-                log.warn("不是管理员，token:{}", token);
-                return write401(response, "无权限");
-            }
-        } else {
-            // 8. 普通登录校验
-            if (!TokenUtil.isLogin(token)) {
-                log.warn("用户登录失效，token:{}", token);
-                return write401(response, "无权限");
-            }
+        // 7. 短 token 过期：返回 40101，前端用长 token 无感换新
+        if (parsed.status() == JwtUtil.Status.EXPIRED) {
+            return write401(response, TOKEN_EXPIRED_MSG, TOKEN_EXPIRED_CODE);
+        }
+
+        // 8. 签名错/格式错（含旧版 UUID token）
+        if (parsed.status() != JwtUtil.Status.VALID) {
+            log.warn("token 非法，uri:{}", request.getRequestURI());
+            return write401(response, "无权限", 401);
+        }
+
+        // 9. 角色被改过：让前端走刷新，刷新时查库拿最新 roleId
+        if (!versionMatched) {
+            return write401(response, TOKEN_EXPIRED_MSG, TOKEN_EXPIRED_CODE);
+        }
+
+        // 10. 管理员权限看 JWT 里的 roleId（版本已校验，是当前角色）
+        if (needAdmin && !"1".equals(roleId)) {
+            log.warn("不是管理员，userId:{}", parsed.claims().userId());
+            return write401(response, "无权限", 401);
         }
         return true;
     }
 
-    // 抽取401返回，统一返回json
-    private boolean write401(HttpServletResponse response, String msg) throws IOException {
-        // 1. 设置返回数据类型和字符集
-
+    // 抽取401返回，统一返回json；40101 专指短 token 过期/角色版本过期
+    private boolean write401(HttpServletResponse response, String msg, Integer code) throws IOException {
         response.setContentType("application/json;charset=utf-8");
-        // 2. 设置返回状态码为401
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        response.getWriter().write("{\"code\":401,\"msg\":\"" + msg + "\"}");
+        response.getWriter().write("{\"code\":" + code + ",\"msg\":\"" + msg + "\"}");
+        return false;
+    }
+
+    // 限流：HTTP 429 + code 429，前端只提示，不清登录态
+    private boolean write429(HttpServletResponse response, String msg) throws IOException {
+        response.setContentType("application/json;charset=utf-8");
+        response.setStatus(429);
+        response.setHeader("Retry-After", "60");
+        response.getWriter().write("{\"code\":429,\"msg\":\"" + msg + "\"}");
         return false;
     }
 }

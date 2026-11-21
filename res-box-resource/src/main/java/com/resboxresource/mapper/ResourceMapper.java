@@ -17,10 +17,6 @@ import java.util.List;
 public interface ResourceMapper extends BaseMapper<Resource> {
     IPage<Resource> list(Page<Resource> page, String input, String categoryId, Integer sortType);
 
-    IPage<Resource> getHistory(Page<Resource> page, String userId, String input);
-
-    IPage<Resource> getStar(Page<Resource> page, String userId, String input);
-
     List<Resource> listByIds(List<String> resIds);
 
     @Update("update resource set page_view = page_view + 1 where id = #{resId}")

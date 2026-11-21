@@ -41,8 +41,13 @@ public class CommentServiceImpl implements CommentService {
         commentVO.setCreateAt(comment.getCreateAt());
         commentVO.setStatus(comment.getStatus());
 
-        UserVO userVO = userService.getUserInfo(comment.getUserId());
-        commentVO.setUserNickname(userVO.getNickname());
+        UserVO userVO = null;
+        try {
+            userVO = userService.getUserInfo(comment.getUserId());
+        } catch (BusinessException e) {
+            // 用户已注销或被删除时，评论仍需要能正常展示
+        }
+        commentVO.setUserNickname(userVO == null ? "已注销用户" : userVO.getNickname());
 
         return commentVO;
     }
@@ -75,7 +80,11 @@ public class CommentServiceImpl implements CommentService {
 
     @Override
     public CommentVO getCommentById(String commentId) {
-        return commentToCommentVO(commentMapper.selectById(commentId));
+        Comment comment = commentMapper.selectById(commentId);
+        if(comment == null){
+            throw new BusinessException("评论不存在");
+        }
+        return commentToCommentVO(comment);
     }
 
     @Override
@@ -94,6 +103,9 @@ public class CommentServiceImpl implements CommentService {
     @Override
     public void banComment(String targetId) {
         Comment comment = commentMapper.selectById(targetId);
+        if(comment == null){
+            throw new BusinessException("评论不存在");
+        }
         comment.setStatus(0);
         commentMapper.updateById(comment);
     }

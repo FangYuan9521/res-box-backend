@@ -2,13 +2,17 @@ package user.service;
 
 
 import result.PageResult;
+import user.vo.LoginVO;
 import user.vo.RoleVO;
 import user.vo.UserVO;
 
 import java.util.List;
 
 public interface UserService {
-    String login(String username, String password);
+    LoginVO login(String username, String password);
+
+    /** 用长 token 换新短 token，同时轮换长 token（旧 token 立即失效） */
+    LoginVO refresh(String refreshToken);
 
     void register(String username, String password);
 
@@ -17,9 +21,10 @@ public interface UserService {
 
     void updatePassword(String userId, String oldPassword, String newPassword);
 
-    void logout(String token);
+    /** 登出：入参是 refreshToken（长 token） */
+    void logout(String refreshToken);
 
-    String loginAdmin(String username, String password);
+    LoginVO loginAdmin(String username, String password);
 
     UserVO getUserInfo(String userId);
 

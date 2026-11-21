@@ -9,7 +9,7 @@ public class Complaint {
     private String id;
     private String userId;
     private String targetId;
-    // 0:评论 1:资源
+    // 1:用户 2:资源 3:评论
     private Integer type;
     private LocalDateTime createAt;
     // 0待处理，1已处理，2驳回
