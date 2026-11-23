@@ -69,27 +69,6 @@ public class OssUtil {
     }
 
     /**
-     * 根据key生成临时预览URL
-     * @param key oss文件key
-     * @return 临时url
-     */
-    public String generatePresignedUrl(String key) {
-        if (key == null || key.isBlank()) {
-            throw new BusinessException("文件key为空");
-        }
-        HeadObjectRequest headReq = HeadObjectRequest.newBuilder()
-                .bucket(ossProperties.getBucketName())
-                .key(key)
-                .build();
-        try {
-            ossClient.headObject(headReq);
-        } catch (Exception e) {
-            throw new BusinessException("文件不存在：" + key);
-        }
-        return presign(key);
-    }
-
-    /**
      * 只做本地预签名，不访问 OSS。列表场景使用，避免每条记录一次 headObject 造成 N+1。
      */
     public String presign(String key) {
@@ -111,4 +90,5 @@ public class OssUtil {
         PresignResult presign = ossClient.presign(getReq, presignOptions);
         return presign.url();
     }
+
 }

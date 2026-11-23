@@ -6,9 +6,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.resboxcommon.exception.BusinessException;
 import com.resboxcommon.utils.OssUtil;
 import com.resboxcommon.utils.RedisUtil;
-import com.resboxresource.entity.Category;
+import com.resboxresource.dict.CategoryDict;
 import com.resboxresource.entity.ResourceInfo;
-import com.resboxresource.mapper.CategoryMapper;
 import com.resboxresource.mapper.ResourceInfoMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,83 +39,11 @@ import static com.resboxcommon.constant.RedisConstant.RESOURCE_INFO_KEY;
 public class ResourceServiceImpl implements ResourceService {
     private final ResourceMapper resourceMapper;
     private final ResourceInfoMapper resourceInfoMapper;
-    private final CategoryMapper categoryMapper;
+
+    private final CategoryDict categoryDict;
 
     private final OssUtil ossUtil;
 
-    private ResourceVO resourceToVO(Resource entity) {
-        ResourceVO vo = new ResourceVO();
-        vo.setId(entity.getId());
-        vo.setTitle(entity.getTitle());
-        vo.setCategoryId(entity.getCategoryId());
-        vo.setAvatar(entity.getAvatar());
-        vo.setCreateAt(entity.getCreateAt());
-        vo.setUpdateAt(entity.getUpdateAt());
-        vo.setStatus(entity.getStatus());
-        vo.setStar(entity.getStar());
-        vo.setPageView(entity.getPageView());
-        try {
-            // 只做本地签名，不 headObject：列表 N 条不再产生 N 次 OSS 网络往返
-            vo.setAvatar(ossUtil.presign(entity.getAvatar()));
-        } catch (Exception ex) {
-            log.error("生成图片签名失败:{}", ex.getMessage());
-            vo.setAvatar(null);
-        }
-        return vo;
-    }
-
-    private Resource voToResource(ResourceVO vo) {
-        Resource entity = new Resource();
-        entity.setId(vo.getId());
-        entity.setTitle(vo.getTitle());
-        entity.setCategoryId(vo.getCategoryId());
-        entity.setAvatar(vo.getAvatar());
-        entity.setCreateAt(vo.getCreateAt());
-        entity.setUpdateAt(vo.getUpdateAt());
-        entity.setStatus(vo.getStatus());
-        entity.setStar(vo.getStar());
-        entity.setPageView(vo.getPageView());
-
-        return entity;
-    }
-
-    private Resource dtoToResource(ResourceDTO dto) {
-        Resource entity = new Resource();
-        entity.setId(dto.getId());
-        entity.setTitle(dto.getTitle());
-        entity.setCategoryId(dto.getCategoryId());
-
-        return entity;
-    }
-
-    private ResourceInfo dtoToResourceInfo(ResourceInfoDTO vo) {
-        ResourceInfo entity = new ResourceInfo();
-        entity.setId(vo.getId());
-        entity.setContent(vo.getContent());
-        entity.setType(vo.getType());
-        entity.setLevel(vo.getLevel());
-        return entity;
-    }
-
-    private ResourceInfoVO resourceInfoToVO(ResourceInfo entity) {
-        ResourceInfoVO vo = new ResourceInfoVO();
-        vo.setId(entity.getId());
-        vo.setResId(entity.getResId());
-        vo.setContent(entity.getContent());
-        vo.setType(entity.getType());
-        vo.setLevel(entity.getLevel());
-
-        if (entity.getType() == 1) {
-            try{
-                vo.setContent(ossUtil.generatePresignedUrl(entity.getContent()));
-            } catch (Exception ex) {
-                log.error("获取文件失败:{}", ex.getMessage());
-                vo.setContent(null);
-            }
-        }
-
-        return vo;
-    }
 
     @Override
     public PageResult<ResourceVO> list(Integer pageSize, Integer pageNum, String input, String categoryId, Integer sortType) {
@@ -138,9 +65,12 @@ public class ResourceServiceImpl implements ResourceService {
             throw new BusinessException("资源不存在或已下架");
         }
 
+        // 2.1 分类名称每次从本地字典回填：缓存里即使存着改名前的旧值也会被覆盖
+        resource.setCategoryName(categoryDict.nameOf(resource.getCategoryId()));
+
         // 3. 获取封面临时url
         try {
-            resource.setAvatar(ossUtil.generatePresignedUrl(resource.getAvatar()));
+            resource.setAvatar(ossUtil.presign(resource.getAvatar()));
         } catch (RuntimeException e) {
             log.warn("获取图片失败:{}", e.getMessage());
         }
@@ -155,7 +85,7 @@ public class ResourceServiceImpl implements ResourceService {
         for(ResourceInfoVO info : infoList){
             if(info.getType() == 1){
                 try{
-                    info.setContent(ossUtil.generatePresignedUrl(info.getContent()));
+                    info.setContent(ossUtil.presign(info.getContent()));
                 } catch (RuntimeException e) {
                     log.warn("获取文件失败:{}", e.getMessage());
                 }
@@ -221,9 +151,9 @@ public class ResourceServiceImpl implements ResourceService {
         if(resIds == null || resIds.isEmpty()){
             throw new BusinessException("参数错误");
         }
-        List<Resource> resourceVOs = resourceMapper.listByIds(resIds);
+        List<Resource> resourceVO = resourceMapper.listByIds(resIds);
 
-        return resourceVOs.stream().map(this::resourceToVO).toList();
+        return resourceVO.stream().map(this::resourceToVO).toList();
     }
 
     @Override
@@ -344,5 +274,47 @@ public class ResourceServiceImpl implements ResourceService {
         IPage<Resource> resourceVOList = resourceMapper.listAdmin(page, input, categoryId, sortType);
         List<ResourceVO> list = resourceVOList.getRecords().stream().map(this::resourceToVO).toList();
         return new PageResult<>(list, resourceVOList.getTotal(), resourceVOList.getCurrent(), resourceVOList.getSize(), resourceVOList.getPages());
+    }
+
+    private ResourceVO resourceToVO(Resource entity) {
+        ResourceVO vo = new ResourceVO();
+        vo.setId(entity.getId());
+        vo.setTitle(entity.getTitle());
+        vo.setCategoryId(entity.getCategoryId());
+        // 分类名称由本地字典回填，列表不再 join/回表查 category
+        vo.setCategoryName(categoryDict.nameOf(entity.getCategoryId()));
+        vo.setAvatar(entity.getAvatar());
+        vo.setCreateAt(entity.getCreateAt());
+        vo.setUpdateAt(entity.getUpdateAt());
+        vo.setStatus(entity.getStatus());
+        vo.setStar(entity.getStar());
+        vo.setPageView(entity.getPageView());
+        try {
+            // 只做本地签名，不 headObject：列表 N 条不再产生 N 次 OSS 网络往返
+            vo.setAvatar(ossUtil.presign(entity.getAvatar()));
+        } catch (Exception ex) {
+            log.error("生成图片签名失败:{}", ex.getMessage());
+            vo.setAvatar(null);
+        }
+        return vo;
+    }
+
+
+    private Resource dtoToResource(ResourceDTO dto) {
+        Resource entity = new Resource();
+        entity.setId(dto.getId());
+        entity.setTitle(dto.getTitle());
+        entity.setCategoryId(dto.getCategoryId());
+
+        return entity;
+    }
+
+    private ResourceInfo dtoToResourceInfo(ResourceInfoDTO vo) {
+        ResourceInfo entity = new ResourceInfo();
+        entity.setId(vo.getId());
+        entity.setContent(vo.getContent());
+        entity.setType(vo.getType());
+        entity.setLevel(vo.getLevel());
+        return entity;
     }
 }
