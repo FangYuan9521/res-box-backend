@@ -83,20 +83,45 @@ public class InteractionController {
         return Result.success();
     }
 
+    /**
+     * 评论列表（含楼中楼）：未登录也会调，userId 可能为空，用于回填点赞状态
+     */
     @GetMapping("/comment/list")
-    public Result<?> commentList(@RequestParam String resId) {
-        return Result.success(commentService.pageComment(resId));
+    public Result<?> commentList(@RequestAttribute(value = "userId", required = false) String userId,
+                                 @RequestParam String resId) {
+        return Result.success(commentService.pageComment(resId, userId));
     }
 
     /**
-     * 评论资源
+     * 评论资源 / 回复评论（parentId 为空是主评论，否则是楼中楼回复）
      */
     @PostMapping("/comment")
     @NeedUser
     public Result<?> comment(@RequestAttribute("userId") String userId,
                              @RequestParam String resId,
-                             @RequestParam String content) {
-        commentService.addComment(userId, resId, content);
+                             @RequestParam String content,
+                             @RequestParam(required = false) String parentId) {
+        commentService.addComment(userId, resId, content, parentId);
+        return Result.success();
+    }
+
+    /**
+     * 点赞 / 取消点赞评论，返回操作后是否已点赞
+     */
+    @PostMapping("/comment/like")
+    @NeedUser
+    public Result<?> likeComment(@RequestAttribute("userId") String userId, @RequestParam String commentId) {
+        return Result.success(commentService.likeComment(userId, commentId));
+    }
+
+    /**
+     * 置顶 / 取消置顶评论
+     */
+    @PostMapping("/comment/top")
+    @NeedAdmin
+    public Result<?> topComment(@RequestParam String commentId,
+                                @RequestParam(required = false, defaultValue = "1") Integer isTop) {
+        commentService.topComment(commentId, isTop);
         return Result.success();
     }
 
