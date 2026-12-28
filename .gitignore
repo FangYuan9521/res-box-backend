@@ -35,6 +35,4 @@ build/
 /res-box-starter/logs/
 
 
-/res-box-common/src/main/java/com/resboxcommon/utils/OssProperties.java
 /logs/
-/res-box-common/src/main/java/com/resboxcommon/constant/EmailConstant.java

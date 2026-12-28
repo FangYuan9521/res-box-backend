@@ -4,21 +4,21 @@ spring:
   config:
     import: optional:application-config.yml
   datasource:
-    url: ${mysql.url}
-    username: ${mysql.username}
-    password: ${mysql.password}
+    url: jdbc:mysql://localhost:3306/res_box
+    username: root
+    password: 123456
   data:
     redis:
-      database: ${redis.database}
-      host: ${redis.host}
-      port: ${redis.port}
+      database: 0
+      host: localhost
+      port: 6379
   servlet:
     multipart:
       max-file-size: 1MB
       max-request-size: 20MB
   mail:
-    host: ${mail.host}
-    port: ${mail.port}
+    host: smtp.163.com
+    port: 465
     username: ${mail.username}
     password: ${mail.password}
     default-encoding: UTF-8
@@ -67,16 +67,16 @@ mybatis-plus:
 auth:
   jwt:
     # 生产环境用 JWT_SECRET 环境变量覆盖；至少 32 字符，改了会让已签发的短 token 全部失效
-    secret: ${JWT_SECRET:resbox-local-dev-secret-please-change-0123456789}
+    secret: JWT_SECRET:resbox-local-dev-secret-please-change-0123456789
     # 短 token 有效期（秒），默认 30 分钟
     access-exp-seconds: 1800
 
 langchain4j:
   open-ai:
     chat-model:
-      base-url: ${chat-model.base-url}
+      base-url: https://llm-3n8hsxx5f0pfvqg7.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
       api-key: ${chat-model.api-key}
-      model-name: ${chat-model.model-name}
+      model-name: qwen3.8-flash
       log-requests: true
       log-responses: true
       timeout: 300000
