@@ -398,9 +398,7 @@ docker compose -f deploy/docker-compose.yml down -v
 ## 七、相关文档
 
 - 数据库建库建表脚本：[`docs/mysql-schema.sql`](docs/mysql-schema.sql)
-- 后端接口与数据模型：[`docs/backend-map.md`](../docs/backend-map.md)
-- 微服务化设计方案（规划）：[`docs/microservice-design.md`](../docs/microservice-design.md)
-- 文件结构优化方案：[`docs/backend-structure-optimization.md`](../docs/backend-structure-optimization.md)
+- GitHub Actions CI/CD 部署说明：[`docs/github-actions-cicd.md`](docs/DEPLOY-DOCKER.md)
 
 ## License
 

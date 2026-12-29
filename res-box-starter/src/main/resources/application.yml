@@ -67,7 +67,7 @@ mybatis-plus:
 auth:
   jwt:
     # 生产环境用 JWT_SECRET 环境变量覆盖；至少 32 字符，改了会让已签发的短 token 全部失效
-    secret: JWT_SECRET:resbox-local-dev-secret-please-change-0123456789
+    secret: ${JWT_SECRET:resbox-local-dev-secret-please-change-0123456789}
     # 短 token 有效期（秒），默认 30 分钟
     access-exp-seconds: 1800
 
